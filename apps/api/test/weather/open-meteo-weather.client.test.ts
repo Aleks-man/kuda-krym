@@ -35,6 +35,39 @@ const validResponse = {
 };
 
 describe("OpenMeteoWeatherClient", () => {
+  it.each([
+    { weather_code: [73, 66], rain: [0, 0.5], showers: [0, 0], snowfall: [0.7, 0] },
+    { weather_code: [73, 61], rain: [0.5, 0], showers: [0, 0.5], snowfall: [0.35, 0.35] },
+  ])("requests and maps precipitation types without converting centimeters to millimeters: %j", async fields => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      ...validResponse,
+      hourly: { ...validResponse.hourly, ...fields },
+      current: { ...validResponse.current, weather_code: 73, rain: 0.5, showers: 0, snowfall: 0.35 },
+    })));
+    const forecast = await new OpenMeteoWeatherClient({ fetch: fetchMock }).getForecast({
+      location: { latitude: 44.65, longitude: 33.53 }, days: 2,
+    });
+    const url = fetchMock.mock.calls[0]![0] as URL;
+    for (const interval of ["current", "hourly"]) {
+      expect(url.searchParams.get(interval)?.split(",")).toEqual(expect.arrayContaining(["weather_code", "rain", "showers", "snowfall"]));
+    }
+    expect(forecast.hourly[0]).toMatchObject({ weatherCode: fields.weather_code[0], rainMillimeters: fields.rain[0], showersMillimeters: fields.showers[0], snowfallCentimeters: fields.snowfall[0] });
+    expect(forecast.current).toMatchObject({ weatherCode: 73, rainMillimeters: 0.5, showersMillimeters: 0, snowfallCentimeters: 0.35 });
+  });
+
+  it.each(["weather_code", "rain", "showers", "snowfall"] as const)("keeps missing %s unknown and rejects malformed hourly arrays", async field => {
+    for (const value of [undefined, [null, null], [0, 0]]) {
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ ...validResponse, hourly: { ...validResponse.hourly, [field]: value } })));
+      const forecast = await new OpenMeteoWeatherClient({ fetch: fetchMock }).getForecast({ location: { latitude: 44.65, longitude: 33.53 }, days: 2 });
+      const key = { weather_code: "weatherCode", rain: "rainMillimeters", showers: "showersMillimeters", snowfall: "snowfallCentimeters" }[field] as "weatherCode" | "rainMillimeters" | "showersMillimeters" | "snowfallCentimeters";
+      expect(forecast.hourly.map(hour => hour[key])).toEqual(value ?? [null, null]);
+    }
+    for (const value of [[1], [-1, 0], ["1", 0], ...(field === "weather_code" ? [[100, 0], [1.5, 0]] : [])]) {
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ ...validResponse, hourly: { ...validResponse.hourly, [field]: value } })));
+      await expect(new OpenMeteoWeatherClient({ fetch: fetchMock }).getForecast({ location: { latitude: 44.65, longitude: 33.53 }, days: 2 })).rejects.toThrow();
+    }
+  });
+
   it("requests and maps an hourly forecast", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify(validResponse), {

@@ -40,7 +40,11 @@ describe("GET /api/forecast/:beachId", () => {
           },
           {
             time: "2026-08-20T11:00",
-            temperatureCelsius: 27.8,
+            temperatureCelsius: 2,
+            weatherCode: 73,
+            snowfallCentimeters: 0.07,
+            rainMillimeters: 0,
+            showersMillimeters: 0,
             precipitationProbabilityPercent: 10,
             precipitationMillimeters: 0.1,
             windSpeedMetersPerSecond: 3.8,
@@ -94,6 +98,8 @@ describe("GET /api/forecast/:beachId", () => {
     const body = beachForecastSchema.parse(response.body);
 
     expect(response.status).toBe(200);
+    expect(body.hourly[1]?.weather).toMatchObject({ weatherCode: 73, snowfallCentimeters: 0.07, rainMillimeters: 0, showersMillimeters: 0 });
+    expect(body.hourly[0]?.weather).toMatchObject({ weatherCode: null, snowfallCentimeters: null, rainMillimeters: null, showersMillimeters: null });
     expect(body.hourly[0]?.weather.apparentTemperatureCelsius).toBe(29.3);
     expect(body.hourly[1]?.weather.apparentTemperatureCelsius).toBeNull();
     expect(body.hourly[0]?.weather.relativeHumidityPercent).toBe(65);

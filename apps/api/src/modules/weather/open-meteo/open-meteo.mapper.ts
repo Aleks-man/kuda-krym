@@ -35,7 +35,7 @@ export function mapOpenMeteoResponse(
     throw new Error("Open-Meteo returned inconsistent hourly field: uv_index");
   }
 
-  for (const field of ["surface_pressure", "visibility"] as const) {
+  for (const field of ["surface_pressure", "visibility", "weather_code", "rain", "showers", "snowfall"] as const) {
     if (response.hourly[field] && response.hourly[field].length !== pointCount) {
       throw new Error(`Open-Meteo returned inconsistent hourly field: ${field}`);
     }
@@ -63,6 +63,9 @@ export function mapOpenMeteoResponse(
       visibilityMeters: response.current.visibility ?? null,
       uvIndex: response.current.uv_index ?? null,
       precipitationMillimeters: response.current.precipitation,
+      rainMillimeters: response.current.rain ?? null,
+      showersMillimeters: response.current.showers ?? null,
+      snowfallCentimeters: response.current.snowfall ?? null,
       windSpeedMetersPerSecond: response.current.wind_speed_10m,
       windDirectionDegrees: response.current.wind_direction_10m,
       windGustMetersPerSecond: response.current.wind_gusts_10m,
@@ -86,6 +89,10 @@ export function mapOpenMeteoResponse(
       precipitationProbabilityPercent:
         response.hourly.precipitation_probability[index]!,
       precipitationMillimeters: response.hourly.precipitation[index]!,
+      weatherCode: response.hourly.weather_code?.[index] ?? null,
+      rainMillimeters: response.hourly.rain?.[index] ?? null,
+      showersMillimeters: response.hourly.showers?.[index] ?? null,
+      snowfallCentimeters: response.hourly.snowfall?.[index] ?? null,
       windSpeedMetersPerSecond: response.hourly.wind_speed_10m[index]!,
       windDirectionDegrees: response.hourly.wind_direction_10m[index]!,
       windGustMetersPerSecond: response.hourly.wind_gusts_10m[index]!,

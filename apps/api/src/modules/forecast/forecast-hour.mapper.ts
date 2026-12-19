@@ -111,6 +111,10 @@ function mapForecastHour(
       precipitationProbabilityPercent:
         weather.precipitationProbabilityPercent,
       precipitationMillimeters: weather.precipitationMillimeters,
+      weatherCode: weather.weatherCode ?? null,
+      rainMillimeters: weather.rainMillimeters ?? null,
+      showersMillimeters: weather.showersMillimeters ?? null,
+      snowfallCentimeters: weather.snowfallCentimeters ?? null,
       windSpeedMetersPerSecond: weather.windSpeedMetersPerSecond,
       windDirectionDegrees: weather.windDirectionDegrees,
       windGustMetersPerSecond: weather.windGustMetersPerSecond,

@@ -38,7 +38,13 @@ export const forecastHourSchema = z.object({
     apparentTemperatureCelsius: z.number().nullable().optional(),
     relativeHumidityPercent: z.number().min(0).max(100).nullable().optional(),
     precipitationProbabilityPercent: z.number().min(0).max(100),
+    // Total precipitation, including snow, in millimeters of water equivalent.
     precipitationMillimeters: z.number().nonnegative(),
+    // Optional for cached forecasts and rolling deployments. Snowfall is in cm.
+    weatherCode: z.number().int().min(0).max(99).nullable().optional(),
+    rainMillimeters: z.number().nonnegative().nullable().optional(),
+    showersMillimeters: z.number().nonnegative().nullable().optional(),
+    snowfallCentimeters: z.number().nonnegative().nullable().optional(),
     windSpeedMetersPerSecond: z.number().nonnegative(),
     windDirectionDegrees: z.number().min(0).max(360),
     windGustMetersPerSecond: z.number().nonnegative(),
