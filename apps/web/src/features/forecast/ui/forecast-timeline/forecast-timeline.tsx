@@ -6,7 +6,8 @@ import { SelectField } from "@/shared/ui/select-field/select-field";
 import type { ForecastHour, ForecastSunTimes } from "@kuda-krym/contracts";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { UvIndex } from "../uv-index/uv-index";
-import { isCrimeaDaylight } from "../../model/crimea-daylight";
+import { getForecastWeatherPresentation, precipitationAmountDescription } from "../../model/forecast-weather-presentation";
+import { ConditionsIcon, hasConditionsIcon } from "../conditions-icon/conditions-icon";
 import { formatForecastDateOption, selectForecastDays } from "../../model/forecast-days";
 import { formatForecastTime, formatForecastUpdatedAt, formatMeasurement } from "../../model/forecast-view";
 import styles from "./forecast-timeline.module.css";
@@ -179,7 +180,7 @@ type CardProps = Readonly<{ dateKey: string; hour: ForecastHour; isDayStart: boo
 const MemoForecastHourCard = memo(ForecastHourCard);
 
 function ForecastHourCard({ dateKey, hour, isDayStart, maximumTemperature, minimumTemperature, showMarine }: CardProps) {
-  const weather = getWeatherPresentation(hour);
+  const weather = getForecastWeatherPresentation(hour);
   const temperaturePosition = getTemperaturePosition(hour.weather.temperatureCelsius, minimumTemperature, maximumTemperature);
   const isStrongWind = hour.weather.windSpeedMetersPerSecond >= 11;
   const isStrongGust = hour.weather.windGustMetersPerSecond >= 14;
@@ -188,16 +189,21 @@ function ForecastHourCard({ dateKey, hour, isDayStart, maximumTemperature, minim
       <time dateTime={`${hour.time}Z`}>{formatForecastTime(hour.time)}</time>
       <div className={styles.weatherGroup}>
         <span aria-label={weather.label} className={styles.weatherSymbol} data-weather={weather.variant} role="img">
+          {hasConditionsIcon(weather.variant) ? <ConditionsIcon variant={weather.variant} /> : <>
           <i className={styles.sun} />
           <svg aria-hidden="true" className={styles.moon} viewBox="0 0 32 32">
             <path d="M24.8 21.6A11.3 11.3 0 0 1 10.4 7.2 11.4 11.4 0 1 0 24.8 21.6Z" />
             <path className={styles.moonStar} d="m24.7 5 .8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8.8-1.8Zm3.1 7.8.5 1.1 1.1.5-1.1.5-.5 1.1-.5-1.1-1.1-.5 1.1-.5.5-1.1Z" />
           </svg>
-          <i className={styles.cloud} /><i className={styles.rain} />
+          <i className={styles.cloud} />
+          </>}
         </span>
         <small className={styles.weatherLabel}>{weather.label}</small>
-        {weather.precipitation ? (
-          <small className={styles.precipitation}>{weather.precipitation}</small>
+        {weather.precipitation || weather.snowfall ? (
+          <small className={styles.precipitation} title={precipitationAmountDescription}>
+            {weather.precipitation}
+            {weather.snowfall ? <span>{weather.snowfall}</span> : null}
+          </small>
         ) : null}
       </div>
       <div className={styles.temperature}>
@@ -208,7 +214,7 @@ function ForecastHourCard({ dateKey, hour, isDayStart, maximumTemperature, minim
         {showMarine ? <div><dt>Вода</dt><dd>{formatMeasurement(hour.marine.seaSurfaceTemperatureCelsius, "°C")}</dd></div> : null}
         {showMarine ? <div><dt>Волна</dt><dd>{formatMeasurement(hour.marine.waveHeightMeters, "м", 1)}</dd></div> : null}
         <div><dt>УФ-индекс</dt><dd><UvIndex value={hour.weather.uvIndex} /></dd></div>
-        <div><dt><span className={styles.fullMetricLabel}>Вероятность дождя</span><span className={styles.compactMetricLabel}>Дождь</span></dt><dd>{hour.weather.precipitationProbabilityPercent}%</dd></div>
+        <div><dt><span className={styles.fullMetricLabel}>Вероятность осадков</span><span className={styles.compactMetricLabel}>Осадки</span></dt><dd>{hour.weather.precipitationProbabilityPercent}%</dd></div>
       </dl>
       <div
         aria-label={`Ветер с ${formatWindDirectionName(hour.weather.windDirectionDegrees)}`}
@@ -258,26 +264,4 @@ function formatWindDirectionName(degrees: number) {
     "северо-запада",
   ] as const;
   return directions[Math.round(degrees / 45) % directions.length];
-}
-
-function getWeatherPresentation(hour: ForecastHour) {
-  const { precipitationMillimeters: rain, precipitationProbabilityPercent: rainProbability, cloudCoverPercent: cloudCover } = hour.weather;
-  const isNight = !isCrimeaDaylight(hour.time);
-  if (rain >= 2) {
-    return {
-      variant: "heavy-rain",
-      label: "Сильный дождь",
-      precipitation: `${rain.toFixed(1)} мм осадков`,
-    } as const;
-  }
-  if (rain >= 0.2 || rainProbability >= 55) {
-    return {
-      variant: "rain",
-      label: "Дождь",
-      precipitation: rain > 0 ? `${rain.toFixed(1)} мм осадков` : null,
-    } as const;
-  }
-  if (cloudCover >= 70) return { variant: "cloudy", label: "Облачно" } as const;
-  if (cloudCover >= 30) return { variant: isNight ? "partly-cloudy-night" : "partly-cloudy", label: "Переменная облачность" } as const;
-  return { variant: isNight ? "clear-night" : "clear", label: "Ясно" } as const;
 }

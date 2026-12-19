@@ -16,6 +16,10 @@ const hourlyVariables = [
   "visibility",
   "precipitation_probability",
   "precipitation",
+  "weather_code",
+  "rain",
+  "showers",
+  "snowfall",
   "wind_speed_10m",
   "wind_direction_10m",
   "wind_gusts_10m",
@@ -24,7 +28,6 @@ const hourlyVariables = [
 
 const currentVariables = [
   ...hourlyVariables.filter((variable) => variable !== "precipitation_probability"),
-  "weather_code",
   "is_day",
 ];
 

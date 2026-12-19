@@ -7,6 +7,8 @@ import type {
 
 import { ForecastAutoRefresh } from "../forecast-auto-refresh/forecast-auto-refresh";
 import { getCurrentWeatherPresentation, selectCurrentForecastHour } from "../../model/current-weather-presentation";
+import { ConditionsIcon, hasConditionsIcon } from "../conditions-icon/conditions-icon";
+import { formatPrecipitationAmount, precipitationAmountDescription } from "../../model/forecast-weather-presentation";
 import { UvIndex } from "../uv-index/uv-index";
 import { formatPressure, formatVisibility } from "../../model/weather-details";
 import { isCrimeaDaylight } from "../../model/crimea-daylight";
@@ -53,7 +55,7 @@ export function ForecastSummary({
   const conditionTime = currentWeather?.time ?? current.time;
   const isNight = currentWeather?.isDay == null ? !isCrimeaDaylight(conditionTime) : !currentWeather.isDay;
   const sky = getCurrentWeatherPresentation(weather, isNight);
-  const specialIcon = ["rain", "heavy-rain", "snow", "thunder", "fog"].includes(sky.variant);
+  const specialIcon = hasConditionsIcon(sky.variant);
 
   return (
     <section className={styles.section} aria-labelledby="forecast-title">
@@ -114,7 +116,7 @@ export function ForecastSummary({
           {showMarine ? <div><dt>Волна</dt><dd>{formatMeasurement(current.marine.waveHeightMeters, "м", 1)}</dd></div> : null}
           <div><dt>Ветер</dt><dd>{formatMeasurement(weather.windSpeedMetersPerSecond, "м/с", 1)}</dd></div>
           <div><dt>Порывы</dt><dd>{formatMeasurement(weather.windGustMetersPerSecond, "м/с", 1)}</dd></div>
-          <div><dt>{currentWeather ? `Осадки за ${Math.round(currentWeather.intervalSeconds / 60)} мин` : "Осадки за час"}</dt><dd>{formatMeasurement(weather.precipitationMillimeters, "мм", weather.precipitationMillimeters > 0 && weather.precipitationMillimeters < 0.1 ? 2 : 1)}</dd></div>
+          <div><dt>{currentWeather ? `Осадки за ${Math.round(currentWeather.intervalSeconds / 60)} мин` : "Осадки за час"}</dt><dd title={precipitationAmountDescription}>{formatMeasurement(weather.precipitationMillimeters, "мм", weather.precipitationMillimeters > 0 && weather.precipitationMillimeters < 0.1 ? 2 : 1)}{weather.snowfallCentimeters != null && weather.snowfallCentimeters > 0 ? <small className={styles.snowfall}>Снег: {formatPrecipitationAmount(weather.snowfallCentimeters)} см</small> : null}</dd></div>
           {!showMarine ? <div><dt>Облачность</dt><dd>{weather.cloudCoverPercent}%</dd></div> : null}
           <div><dt>Влажность</dt><dd>{formatMeasurement(weather.relativeHumidityPercent ?? null, "%")}</dd></div>
         </dl>
@@ -126,17 +128,5 @@ export function ForecastSummary({
 
       <ForecastProvenance generatedAt={generatedAt} showMarine={showMarine} />
     </section>
-  );
-}
-
-function ConditionsIcon({ variant }: Readonly<{ variant: string }>) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 48 44" width="48" height="44" fill="none">
-      <path d="M10 26a7 7 0 0 1-1-14 10 10 0 0 1 19-2 8 8 0 0 1 9 16Z" fill="#e8f3f1" />
-      {variant === "thunder" ? <path d="m25 24-7 11h7l-4 8 13-13h-8l4-6Z" fill="#ffe99a" /> :
-        variant === "snow" ? <path d="M17 30v10m-4-8 8 6m-8 0 8-6m13-2v10m-4-8 8 6m-8 0 8-6" stroke="white" strokeWidth="2" /> :
-        variant === "fog" ? <path d="M6 31h35M10 37h28" stroke="#c6dedf" strokeWidth="2" strokeLinecap="round" /> :
-        <path d={variant === "heavy-rain" ? "m14 30-3 7m12-7-3 7m12-7-3 7m-12 3-1 3m12-3-1 3" : "m13 30-3 7m13-7-3 7m13-7-3 7"} stroke="#b7eaff" strokeWidth="2.5" strokeLinecap="round" />}
-    </svg>
   );
 }

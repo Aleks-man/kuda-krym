@@ -24,6 +24,11 @@ export type HourlyWeather = Readonly<{
   uvIndex?: number | null;
   precipitationProbabilityPercent: number;
   precipitationMillimeters: number;
+  /** Optional for existing cached forecasts; millimeters are water equivalent. */
+  weatherCode?: number | null;
+  rainMillimeters?: number | null;
+  showersMillimeters?: number | null;
+  snowfallCentimeters?: number | null;
   windSpeedMetersPerSecond: number;
   windDirectionDegrees: number;
   windGustMetersPerSecond: number;

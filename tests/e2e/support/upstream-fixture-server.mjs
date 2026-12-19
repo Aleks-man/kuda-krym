@@ -27,9 +27,22 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => server.close(() => process.exit(0)));
 }
 
+const winterPrecipitation = [
+  { code: 73, temperature: -3, amount: 2, rain: 0, snow: 1.4 },
+  { code: 73, temperature: 2, amount: 1, rain: 0, snow: 0.7 },
+  { code: 73, temperature: 1, amount: 1.5, rain: 0.5, snow: 0.7 },
+  { code: 66, temperature: -2, amount: 1, rain: 1, snow: 0 },
+  { code: 61, temperature: -3, amount: 0.2, rain: 0.2, snow: 0 },
+  { code: null, temperature: -4, amount: 0.1, rain: null, snow: null },
+];
+
 function createWeatherResponse(url) {
   const time = createHourlyTimes(url);
   const dailyTime = createDailyTimes(url);
+  // Tomorrow onward uses two-hour display intervals; cover both possible parities.
+  const precipitation = time.map((_, index) => index >= 24 && index < 36
+    ? winterPrecipitation[Math.floor((index - 24) / 2)]
+    : undefined);
   return {
     ...coordinates(url),
     timezone: "GMT",
@@ -37,7 +50,7 @@ function createWeatherResponse(url) {
       time: new Date(Math.floor(Date.now() / 900_000) * 900_000).toISOString().slice(0, 16),
       interval: 900, temperature_2m: 21, apparent_temperature: 19.2,
       relative_humidity_2m: 65, surface_pressure: 1013.25, visibility: 24000, uv_index: 4.2,
-      precipitation: 2.3, wind_speed_10m: 3.2, wind_direction_10m: 225, wind_gusts_10m: 5.1,
+      precipitation: 2.3, rain: 2.3, showers: 0, snowfall: 0, wind_speed_10m: 3.2, wind_direction_10m: 225, wind_gusts_10m: 5.1,
       cloud_cover: 90, weather_code: 82, is_day: 1,
     } } : {}),
     daily: {
@@ -47,7 +60,7 @@ function createWeatherResponse(url) {
     },
     hourly: {
       time,
-      temperature_2m: values(time, 26),
+      temperature_2m: precipitation.map(value => value?.temperature ?? 26),
       ...(url.searchParams.get("hourly")?.split(",").includes("surface_pressure") ? { surface_pressure: values(time, 1013.25) } : {}),
       ...(url.searchParams.get("hourly")?.split(",").includes("visibility") ? { visibility: values(time, 24000) } : {}),
       ...(url.searchParams.get("hourly")?.split(",").includes("uv_index")
@@ -60,7 +73,11 @@ function createWeatherResponse(url) {
         ? { apparent_temperature: values(time, 29.2) }
         : {}),
       precipitation_probability: values(time, 8),
-      precipitation: values(time, 0),
+      precipitation: precipitation.map(value => value?.amount ?? 0),
+      weather_code: precipitation.map(value => value ? value.code : 2),
+      rain: precipitation.map(value => value ? value.rain : 0),
+      showers: values(time, 0),
+      snowfall: precipitation.map(value => value ? value.snow : 0),
       wind_speed_10m: values(time, 3.2),
       wind_direction_10m: values(time, 225),
       wind_gusts_10m: values(time, 5.1),
