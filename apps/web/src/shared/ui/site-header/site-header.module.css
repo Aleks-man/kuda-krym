@@ -16,12 +16,13 @@
   justify-content: space-between;
   border: 1px solid rgb(255 255 255 / 70%);
   border-radius: 18px;
-  background: linear-gradient(
+  --header-background: linear-gradient(
     115deg,
     rgb(239 251 248 / 90%),
     rgb(218 243 239 / 84%) 54%,
     rgb(232 248 246 / 88%)
   );
+  background: var(--header-background);
   box-shadow: 0 12px 40px rgb(12 58 58 / 9%);
   backdrop-filter: var(--panel-backdrop, blur(18px) saturate(140%));
   pointer-events: auto;
@@ -122,7 +123,29 @@
   font-weight: 800;
 }
 
+@media (width < 1000px) {
+  .inner {
+    position: relative;
+    isolation: isolate;
+    border-color: transparent;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .inner::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    /* Extend the surface while preserving the content's dimensions and position. */
+    inset: -15px -21px -1px;
+    background: var(--header-background);
+    pointer-events: none;
+  }
+}
+
 @media (max-width: 520px) {
+  .inner::before { inset-inline: -13px; }
   .inner {
     /* Avoid recompositing a blurred sticky layer on every scroll frame. */
     backdrop-filter: none;
