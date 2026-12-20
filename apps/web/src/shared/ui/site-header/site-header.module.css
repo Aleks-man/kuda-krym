@@ -168,9 +168,9 @@
   }
 
   .navLink {
-    min-width: 72px;
+    min-width: 80px;
     padding-inline: 8px;
-    font-size: 13px;
+    font-size: 15px;
   }
 }
 
@@ -198,7 +198,7 @@
   }
 
   .navLink {
-    min-width: 68px;
+    min-width: 76px;
     padding-inline: 6px;
   }
 }
