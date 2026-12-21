@@ -15,6 +15,7 @@ export async function CityForecast({ slug }: Readonly<{ slug: string }>) {
       currentWeather={forecast.currentWeather}
       hours={forecast.hourly}
       showMarine={false}
+      dailyTemperatures={forecast.dailyTemperatures}
       sunTimes={forecast.sunTimes}
       title="Прогноз на ближайшие часы"
     />

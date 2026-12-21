@@ -6,6 +6,7 @@ import type {
 import { createFetchWithTimeout } from "../../../shared/http/fetch-with-timeout.js";
 import { mapOpenMeteoResponse } from "./open-meteo.mapper.js";
 import { openMeteoResponseSchema } from "./open-meteo-response.schema.js";
+import { fetchDailyTemperatures } from "./open-meteo-daily-temperature.js";
 
 const hourlyVariables = [
   "temperature_2m",
@@ -60,17 +61,20 @@ export class OpenMeteoWeatherClient implements WeatherForecastProvider {
     request: WeatherForecastRequest,
   ): Promise<WeatherForecast> {
     const url = this.createUrl(request);
-    const response = await this.fetch(url, {
-      headers: { accept: "application/json" },
-      ...(request.signal ? { signal: request.signal } : {}),
-    });
+    const [response, dailyTemperatures] = await Promise.all([
+      this.fetch(url, {
+        headers: { accept: "application/json" },
+        ...(request.signal ? { signal: request.signal } : {}),
+      }),
+      fetchDailyTemperatures(this.fetch, this.baseUrl, request).catch(() => []),
+    ]);
 
     if (!response.ok) {
       throw new Error(`Open-Meteo returned status ${response.status}`);
     }
 
     const payload = openMeteoResponseSchema.parse(await response.json());
-    return mapOpenMeteoResponse(payload, this.now().toISOString());
+    return { ...mapOpenMeteoResponse(payload, this.now().toISOString()), dailyTemperatures };
   }
 
   private createUrl(request: WeatherForecastRequest): URL {
