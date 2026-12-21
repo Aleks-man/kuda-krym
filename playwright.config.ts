@@ -31,6 +31,11 @@ export default defineConfig({
   },
   projects: [
     {
+      name: "forecast-webkit",
+      testMatch: "forecast-readability.spec.ts",
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
       name: "tablet-chromium",
       testMatch: "tablet-performance.spec.ts",
       use: { ...devices["iPad (gen 7)"], defaultBrowserType: "chromium" },
