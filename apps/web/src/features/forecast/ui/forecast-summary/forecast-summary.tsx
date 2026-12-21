@@ -1,9 +1,12 @@
 import type {
   CurrentWeather,
+  DailyTemperature,
   ForecastFreshness,
   ForecastHour,
   ForecastSunTimes,
 } from "@kuda-krym/contracts";
+
+import { selectTodayTemperature, formatDailyTemperature } from "../../model/daily-temperature";
 
 import { ForecastAutoRefresh } from "../forecast-auto-refresh/forecast-auto-refresh";
 import { getCurrentWeatherPresentation, selectCurrentForecastHour } from "../../model/current-weather-presentation";
@@ -24,6 +27,7 @@ import { ForecastTimeline } from "../forecast-timeline/forecast-timeline";
 import styles from "./forecast-summary.module.css";
 
 type ForecastSummaryProps = Readonly<{
+  dailyTemperatures?: DailyTemperature[] | undefined;
   currentLabel: string;
   initialDate?: string;
   fromRecommendations?: boolean;
@@ -39,6 +43,7 @@ type ForecastSummaryProps = Readonly<{
 }>;
 
 export function ForecastSummary({
+  dailyTemperatures = [],
   currentLabel, initialDate, fromRecommendations,
   currentWeather,
   catalogHref,
@@ -50,6 +55,7 @@ export function ForecastSummary({
   sunTimes,
   title,
 }: ForecastSummaryProps) {
+  const todayTemperature = selectTodayTemperature(dailyTemperatures);
   const current = selectCurrentForecastHour(forecastHours);
   const weather = currentWeather ?? current.weather;
   const conditionTime = currentWeather?.time ?? current.time;
@@ -109,6 +115,13 @@ export function ForecastSummary({
               <strong>{Math.round(weather.temperatureCelsius)}°</strong>
               <span>Ощущается как {formatMeasurement(weather.apparentTemperatureCelsius ?? null, "°C")}</span>
             </div>
+            {todayTemperature ? (
+              <p className={styles.dailyTemperature} aria-label="Температура сегодня">
+                <span>Сегодня:</span>{" "}
+                <span>мин. <b>{formatDailyTemperature(todayTemperature.minimumCelsius)}</b></span>{" · "}
+                <span>макс. <b>{formatDailyTemperature(todayTemperature.maximumCelsius)}</b></span>
+              </p>
+            ) : null}
           </div>
         </div>
         <dl className={styles.summary}>

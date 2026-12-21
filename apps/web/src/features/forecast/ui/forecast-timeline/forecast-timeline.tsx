@@ -7,7 +7,7 @@ import type { ForecastHour, ForecastSunTimes } from "@kuda-krym/contracts";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { UvIndex } from "../uv-index/uv-index";
 import { getForecastWeatherPresentation, precipitationAmountDescription } from "../../model/forecast-weather-presentation";
-import { ConditionsIcon, hasConditionsIcon } from "../conditions-icon/conditions-icon";
+import { ConditionsIcon } from "../conditions-icon/conditions-icon";
 import { formatForecastDateOption, selectForecastDays } from "../../model/forecast-days";
 import { formatForecastTime, formatForecastUpdatedAt, formatMeasurement } from "../../model/forecast-view";
 import styles from "./forecast-timeline.module.css";
@@ -192,14 +192,7 @@ function ForecastHourCard({ dateKey, hour, isDayStart, maximumTemperature, minim
       <time dateTime={`${hour.time}Z`}>{formatForecastTime(hour.time)}</time>
       <div className={styles.weatherGroup}>
         <span aria-label={weather.label} className={styles.weatherSymbol} data-weather={weather.variant} role="img">
-          {hasConditionsIcon(weather.variant) ? <ConditionsIcon variant={weather.variant} /> : <>
-          <i className={styles.sun} />
-          <svg aria-hidden="true" className={styles.moon} viewBox="0 0 32 32">
-            <path d="M24.8 21.6A11.3 11.3 0 0 1 10.4 7.2 11.4 11.4 0 1 0 24.8 21.6Z" />
-            <path className={styles.moonStar} d="m24.7 5 .8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8.8-1.8Zm3.1 7.8.5 1.1 1.1.5-1.1.5-.5 1.1-.5-1.1-1.1-.5 1.1-.5.5-1.1Z" />
-          </svg>
-          <i className={styles.cloud} />
-          </>}
+          <ConditionsIcon variant={weather.variant} />
         </span>
         <small className={styles.weatherLabel}>{weather.label}</small>
         {weather.precipitation || weather.snowfall ? (

@@ -123,3 +123,5 @@ export { currentWeatherSchema, type CurrentWeather } from "./forecast/current-we
 export { inlandForecastLocations, getInlandForecastLocation, type InlandForecastLocation } from "./cities/inland-forecast-locations.js";
 
 export { cityCoverImages } from "./cities/city-cover-images.js";
+
+export { dailyTemperatureSchema, type DailyTemperature } from "./forecast/daily-temperature.contract.js";

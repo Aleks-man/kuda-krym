@@ -31,6 +31,7 @@ export async function CoastalLocationForecast({
       freshness={forecast.freshness}
       currentWeather={forecast.currentWeather}
       hours={forecast.hourly}
+      dailyTemperatures={forecast.dailyTemperatures}
       sunTimes={forecast.sunTimes}
       title="Прогноз на ближайшие часы"
     />

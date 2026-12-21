@@ -36,6 +36,7 @@ export class CityForecastService {
       generatedAt: generatedAt.toISOString(),
       freshness: mapWeatherForecastFreshness(weather, modelAgreementLoad.freshness),
       currentWeather: weather.current ?? null,
+      dailyTemperatures: weather.dailyTemperatures ?? [],
       sunTimes: weather.sunTimes ?? [],
       hourly: mapWeatherForecastHours(weather, {
         evaluatedAt: generatedAt,

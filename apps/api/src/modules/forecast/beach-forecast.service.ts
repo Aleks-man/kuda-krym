@@ -71,6 +71,7 @@ export class BeachForecastService {
         modelAgreementLoad.freshness,
       ),
       currentWeather: weather.current ?? null,
+      dailyTemperatures: weather.dailyTemperatures ?? [],
       sunTimes: weather.sunTimes ?? [],
       hourly: mapForecastHours(weather, marine, {
         evaluatedAt: generatedAt,

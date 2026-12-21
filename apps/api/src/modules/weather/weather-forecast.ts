@@ -1,4 +1,4 @@
-import type { CurrentWeather, ForecastSourceFreshness } from "@kuda-krym/contracts";
+import type { DailyTemperature, CurrentWeather, ForecastSourceFreshness } from "@kuda-krym/contracts";
 
 import type { ForecastDays } from "../../shared/forecast/forecast-days.js";
 
@@ -45,6 +45,7 @@ export type WeatherForecast = Readonly<{
   location: ForecastLocation;
   timezone: "UTC";
   generatedAt: string;
+  dailyTemperatures?: DailyTemperature[];
   sunTimes?: DailySunTimes[];
   current?: CurrentWeather | null;
   hourly: HourlyWeather[];

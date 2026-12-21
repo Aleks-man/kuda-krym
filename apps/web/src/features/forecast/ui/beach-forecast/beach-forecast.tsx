@@ -22,6 +22,7 @@ export async function BeachForecast({ beachId, initialDate, fromRecommendations 
       freshness={forecast.freshness}
       currentWeather={forecast.currentWeather}
       hours={forecast.hourly}
+      dailyTemperatures={forecast.dailyTemperatures}
       sunTimes={forecast.sunTimes}
       title="Прогноз на ближайшие часы"
     />

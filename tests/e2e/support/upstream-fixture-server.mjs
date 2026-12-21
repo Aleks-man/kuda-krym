@@ -37,6 +37,10 @@ const winterPrecipitation = [
 ];
 
 function createWeatherResponse(url) {
+  if (url.searchParams.get("timezone") === "Europe/Moscow") {
+    const time = createDailyTimes(url);
+    return { timezone: "Europe/Moscow", daily: { time, temperature_2m_min: values(time, -4.4), temperature_2m_max: values(time, 19.2) } };
+  }
   const time = createHourlyTimes(url);
   const dailyTime = createDailyTimes(url);
   // Tomorrow onward uses two-hour display intervals; cover both possible parities.
@@ -120,7 +124,7 @@ function createHourlyTimes(url) {
 
 function createDailyTimes(url) {
   const dayCount = Number(url.searchParams.get("forecast_days") ?? 7);
-  const firstDay = new Date();
+  const firstDay = new Date(Date.now() + (url.searchParams.get("timezone") === "Europe/Moscow" ? 3 * 3_600_000 : 0));
   firstDay.setUTCHours(0, 0, 0, 0);
   return Array.from({ length: dayCount }, (_, index) =>
     new Date(firstDay.getTime() + index * 86_400_000)
