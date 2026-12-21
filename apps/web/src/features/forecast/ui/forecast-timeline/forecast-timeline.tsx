@@ -62,6 +62,9 @@ export function ForecastTimeline({ initialDate, fromRecommendations, locationNam
           <p className={styles.updated}>Обновлено <time dateTime={generatedAt}>{formatForecastUpdatedAt(generatedAt)}</time></p>
         </header>
         {selectedSunTimes ? <SunTimes value={selectedSunTimes} /> : null}
+        <p aria-label="Просматриваемый день" aria-atomic="true" className={styles.viewedDate} role="status">
+          <time dateTime={selectedDay.dateKey}>{formatForecastDateOption(selectedDay.dateKey)}</time>
+        </p>
         <div
           aria-label="Почасовой прогноз: прокрутка по времени"
           className={styles.scroller}
@@ -120,8 +123,8 @@ export function ForecastTimeline({ initialDate, fromRecommendations, locationNam
 function SunTimes({ value }: Readonly<{ value: ForecastSunTimes }>) {
   return (
     <div aria-label="Восход и закат солнца" className={styles.sunTimes}>
-      <SunTimeEvent kind="sunrise" label="Восход солнца" time={value.sunrise} />
-      <SunTimeEvent kind="sunset" label="Закат солнца" time={value.sunset} />
+      <SunTimeEvent kind="sunrise" label="Восход" time={value.sunrise} />
+      <SunTimeEvent kind="sunset" label="Закат" time={value.sunset} />
     </div>
   );
 }

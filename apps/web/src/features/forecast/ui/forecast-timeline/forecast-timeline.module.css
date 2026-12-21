@@ -4,19 +4,20 @@
 .heading h3 { font-size: clamp(25px, 3vw, 34px); letter-spacing: -.035em; }
 .eyebrow { margin-bottom: 7px !important; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
 .compactMetricLabel { display: none; }
-.day { overflow: hidden; border: 1px solid rgb(255 255 255 / 82%); border-radius: 24px; background: linear-gradient(135deg, rgb(255 255 255 / 92%), rgb(239 249 247 / 86%)); box-shadow: 0 18px 52px rgb(20 65 68 / 9%); }
+.day { --forecast-strip-height: 38px; overflow: hidden; border: 1px solid rgb(255 255 255 / 82%); border-radius: 24px; background: linear-gradient(135deg, rgb(255 255 255 / 92%), rgb(239 249 247 / 86%)); box-shadow: 0 18px 52px rgb(20 65 68 / 9%); }
 .day > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 54px; padding: 12px 18px; align-items: center; border-bottom: 1px solid var(--border); gap: 18px; }
 .location { min-width: 0; overflow-wrap: anywhere; color: var(--accent-strong); font-size: 14px; font-weight: 750; }
 .day footer { border-top: 1px solid var(--border); }
 .back { display: flex; width: fit-content; margin-left: auto; text-align: right; min-height: 44px; padding: 10px 16px; align-items: center; gap: 8px; color: var(--accent-strong); font-size: 13px; font-weight: 650; }
 .back:hover { text-decoration: underline; }
 .back svg { flex: none; }
-.sunTimes { display: flex; min-height: 38px; padding: 7px 18px; align-items: center; justify-content: center; border-bottom: 1px solid var(--border); gap: 22px; }
+.viewedDate { display: flex; min-height: var(--forecast-strip-height); margin: 0; padding: 6px 12px; align-items: center; justify-content: center; border-bottom: 1px solid var(--border); background: rgb(25 126 126 / 6%); color: var(--accent-strong); font-size: 14px; font-weight: 800; line-height: 1.2; text-align: center; }
+.sunTimes { display: flex; min-height: var(--forecast-strip-height); padding: 6px 18px; align-items: center; justify-content: center; border-bottom: 1px solid var(--border); gap: 22px; }
 .sunTime { display: flex; min-width: 0; align-items: center; color: var(--foreground); gap: 6px; }
-.sunTimeIcon { width: 20px; height: 20px; fill: none; stroke: #c89532; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.sunTimeIcon { flex: 0 0 auto; width: 24px; height: 24px; fill: none; stroke: #c89532; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .sunTime[data-kind="sunset"] .sunTimeIcon { stroke: #b9786c; transform: scaleY(-1); }
-.sunTime small { color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
-.sunTime strong { font-size: 12px; line-height: 1; }
+.sunTime small { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.sunTime strong { font-size: 14px; line-height: 1; }
 .sunTime time { font-weight: 850; }
 .updated { color: var(--muted); font-size: 11px; font-weight: 650; }
 .updated time { color: var(--foreground); font-weight: 750; }
@@ -105,11 +106,12 @@
   .day > header { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; padding: 10px 12px; gap: 3px 12px; }
   .location { grid-column: 2; grid-row: 1; text-align: right; font-size: 13px; }
   .updated { grid-column: 1; grid-row: 1; }
-  .sunTimes { min-height: 34px; padding: 6px 12px; justify-content: center; gap: 18px; }
+  .day { --forecast-strip-height: 34px; }
+  .sunTimes { min-height: var(--forecast-strip-height); padding: 5px 12px; justify-content: center; gap: 18px; }
   .sunTime { gap: 4px; }
-  .sunTimeIcon { width: 18px; height: 18px; }
-  .sunTime small { color: #385650; font-size: 10px; font-weight: 750; }
-  .sunTime strong { font-size: 12px; }
+  .sunTimeIcon { width: 22px; height: 22px; }
+  .sunTime small { color: #385650; font-size: 12px; font-weight: 750; }
+  .sunTime strong { font-size: 14px; }
   .updated { min-width: 0; font-size: 12px; line-height: 1.4; }
   .timeline { grid-auto-columns: 144px; }
   .hour { min-width: 144px; padding-inline: 9px; }
