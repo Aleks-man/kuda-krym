@@ -11,7 +11,20 @@ The command fails when npm reports a package or advisory that is not listed in
 in the lockfile; a production copy fails the audit. The policy contains narrow temporary
 exceptions, not severity-wide ignores.
 
-## Reviewed Prisma exceptions
+## Patched MySQL driver (2026-12-22)
+
+Prisma 7.10.1 pins `mysql2@3.24.4`.
+[GHSA-f763-mv98-7rv9](https://github.com/advisories/GHSA-f763-mv98-7rv9)
+affects versions through 3.24.6 and is fixed starting with 3.25.0.
+The root `overrides` now pins `mysql2` to 3.27.0, with the resolved version
+committed in `package-lock.json`. The PostgreSQL adapter and Prisma version
+remain unchanged. No advisory was added to the audit policy.
+
+Remove this override when the pinned Prisma release itself includes an
+unaffected driver. Review both the manifest and lockfile, then run
+`npm run audit:security` and verify Prisma generation and validation.
+
+## Reviewed Prisma exceptions (historical review)
 
 As of 2026-09-04, Prisma 7.9.1 brings three advisories through its CLI tooling:
 
@@ -25,10 +38,10 @@ the bundled MySQL driver. Prisma Config reads the repository-owned
 reduce exposure but do not make the advisories disappear, so they remain visible
 and explicitly tracked.
 
-The npm-proposed remediation downgrades Prisma to version 6, while Prisma 8 is
-currently a release candidate requiring Node.js 22. Neither change is suitable
-for an automated security fix. Revisit and remove the exceptions when a stable,
-compatible Prisma release updates the affected dependencies.
+The original npm-proposed remediation downgraded Prisma to version 6. The
+current MySQL driver fix uses the compatible override described above instead
+of changing the Prisma major version. Revisit these historical exceptions
+when reviewing future dependency updates.
 
 Do not run `npm audit fix --force`; review dependency changes and verify the full
 quality and E2E suites instead.
