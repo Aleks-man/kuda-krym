@@ -123,7 +123,7 @@
     align-content: start;
     grid-template-columns: minmax(0, 1fr) 60px;
     /* Reserve space for two-line conditions and both water/snow amounts. */
-    grid-template-rows: auto minmax(38px, auto) minmax(40px, auto) auto auto auto;
+    grid-template-rows: auto minmax(32px, auto) minmax(36px, auto) auto auto auto;
     column-gap: 5px;
   }
   .hour > time {
@@ -151,7 +151,7 @@
     grid-column: 1 / -1;
     grid-row: 2;
     width: 100%;
-    min-height: 38px;
+    min-height: 32px;
     margin-top: 0;
     padding-top: 7px;
     align-items: center;
@@ -171,12 +171,17 @@
     text-align: center;
     white-space: normal;
   }
-  .weatherLabel:not(:has(+ .precipitation)) { margin-bottom: 0; }
+  .weatherLabel:not(:has(+ .precipitation)) {
+    grid-row: 2 / 4;
+    margin-bottom: 0;
+    padding-bottom: 8px;
+    align-items: end;
+  }
   .temperature {
     grid-column: 1 / -1;
     grid-row: 4;
     width: 100%;
-    margin-top: 9px;
+    margin-top: 4px;
   }
   .temperature strong { font-size: 20px; text-align: center; }
   .metrics, .wind, .confidence { grid-column: 1 / -1; }
