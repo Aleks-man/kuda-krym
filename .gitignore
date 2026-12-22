@@ -27,6 +27,7 @@ Thumbs.db
 # Generated files
 *.tsbuildinfo
 next-env.d.ts
+/apps/web/AGENTS.md
 packages/database/src/generated/
 
 # Responsive photographs generated before web build/dev/test/typecheck
