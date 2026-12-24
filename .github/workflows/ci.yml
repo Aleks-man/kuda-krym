@@ -35,7 +35,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "20.19.1"
+          node-version-file: ".nvmrc"
           cache: npm
 
       - name: Install dependencies
@@ -128,7 +128,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "20.19.1"
+          node-version-file: ".nvmrc"
           cache: npm
 
       - name: Install dependencies
@@ -140,12 +140,25 @@ jobs:
       - name: Run E2E smoke tests
         run: npm run test:e2e
 
+      - name: Test unavailable current weather
+        env:
+          E2E_CURRENT_UNAVAILABLE: "1"
+        run: npm exec -- playwright test current-weather-fallback.spec.ts --project=chromium --reporter=line --output=test-results/e2e-current-unavailable
+
+      - name: Test unavailable marine provider
+        env:
+          E2E_MARINE_UNAVAILABLE: "1"
+        run: npm exec -- playwright test marine-outage.spec.ts --project=chromium --reporter=line --output=test-results/e2e-marine-unavailable
+
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: playwright-report/
+          path: |
+            playwright-report/
+            test-results/e2e-current-unavailable/
+            test-results/e2e-marine-unavailable/
           retention-days: 7
 
   publish-check:

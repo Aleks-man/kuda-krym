@@ -42,6 +42,9 @@ IMAGE_TAG="$NEW_TAG" docker compose config --quiet
 echo "Pulling images $NEW_TAG..."
 IMAGE_TAG="$NEW_TAG" docker compose pull migrate api web
 
+echo "Creating pre-migration PostgreSQL backup..."
+bash /usr/local/sbin/kuda-krym-backup-postgres
+
 # Require one existing assignment before updating the deployment configuration.
 [[ "$(grep -c '^IMAGE_TAG=' .env)" == 1 ]]
 sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$NEW_TAG/" .env

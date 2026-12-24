@@ -6,9 +6,6 @@ umask 077
 readonly PROJECT_DIR="${KUDA_KRYM_PROJECT_DIR:-/opt/kuda-krym}"
 readonly BACKUP_DIR="${KUDA_KRYM_BACKUP_DIR:-${PROJECT_DIR}/backups}"
 readonly RETENTION_DAYS="${KUDA_KRYM_BACKUP_RETENTION_DAYS:-14}"
-readonly TIMESTAMP="$(date +%F-%H%M%S)"
-readonly FINAL_FILE="${BACKUP_DIR}/kuda-krym-${TIMESTAMP}.sql.gz"
-readonly TEMP_FILE="${FINAL_FILE}.tmp"
 
 if [[ ! "${RETENTION_DAYS}" =~ ^[0-9]+$ ]]; then
   echo "KUDA_KRYM_BACKUP_RETENTION_DAYS must be a non-negative integer" >&2
@@ -17,6 +14,13 @@ fi
 
 mkdir -p "${BACKUP_DIR}"
 cd "${PROJECT_DIR}"
+
+exec 9>"${PROJECT_DIR}/.backup.lock"
+flock -w 60 9 || { echo "Another PostgreSQL backup is still running" >&2; exit 1; }
+
+readonly TIMESTAMP="$(date +%F-%H%M%S)"
+readonly FINAL_FILE="${BACKUP_DIR}/kuda-krym-${TIMESTAMP}-${BASHPID}.sql.gz"
+readonly TEMP_FILE="${FINAL_FILE}.tmp"
 
 cleanup() {
   rm -f "${TEMP_FILE}"

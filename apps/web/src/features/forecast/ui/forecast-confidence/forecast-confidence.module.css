@@ -71,3 +71,8 @@
   .score { width: 52px; height: 52px; }
   .score strong { font-size: 17px; }
 }
+
+.explanation { font-size: 13px; line-height: 1.4; color: #385650; }
+.explanation summary { cursor: pointer; width: fit-content; text-decoration: underline; text-underline-offset: 3px; }
+.explanation summary:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; border-radius: 2px; }
+.explanation p { margin-top: 6px; font-size: inherit; font-weight: 400; }

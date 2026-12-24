@@ -15,6 +15,7 @@ function run({ fail = "", same = false, healthy = true } = {}) {
   writeFileSync(join(dir, "mock.sh"), `
 flock() { return 0; }
 docker() {
+  printf '%s\\n' "docker $*" >> commands;
   if [[ "$1" == inspect ]]; then
     if [[ "$3" == *Config.Image* ]]; then
       if [[ "$4" == kuda-krym-api-1 ]]; then echo ghcr.io/aleks-man/kuda-krym-api:${same ? current : previous};
@@ -27,12 +28,15 @@ docker() {
   fi
 }
 curl() { [[ "${fail}" != health ]]; }
-bash() { printf '%s\\n' "$*" > cleanup-called; [[ "${fail}" != cleanup ]]; }
+bash() {
+  printf '%s\\n' "bash $*" >> commands;
+  if [[ "$1" == */kuda-krym-backup-postgres ]]; then [[ "${fail}" != backup ]]; return; fi
+  printf '%s\\n' "$*" > cleanup-called; [[ "${fail}" != cleanup ]]; }
 sleep() { :; }
 `);
   try {
     const r = spawnSync(bash, [path, current], { cwd: dir, encoding: "utf8", env: { ...process.env, BASH_ENV: join(dir, "mock.sh") } });
-    return { ...r, cleanup: existsSync(join(dir, "cleanup-called")) ? readFileSync(join(dir, "cleanup-called"), "utf8") : "" };
+    return { ...r, commands: existsSync(join(dir, "commands")) ? readFileSync(join(dir, "commands"), "utf8") : "", tag: readFileSync(join(dir, ".env"), "utf8"), cleanup: existsSync(join(dir, "cleanup-called")) ? readFileSync(join(dir, "cleanup-called"), "utf8") : "" };
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 test("successful deployment cleans up keeping actual prior release", () => {
@@ -49,4 +53,16 @@ test("redeploy preserves saved rollback release", () => {
 });
 test("unhealthy previous deployment skips cleanup", () => {
   const r=run({healthy:false}); assert.equal(r.status,0,r.stderr); assert.equal(r.cleanup,"");
+});
+
+
+test("backup succeeds before migrations and a failed backup prevents deployment", () => {
+  const healthy = run();
+  assert.equal(healthy.status, 0, healthy.stderr);
+  assert.ok(healthy.commands.indexOf("bash /usr/local/sbin/kuda-krym-backup-postgres") < healthy.commands.indexOf("docker compose run --rm migrate"));
+  const failed = run({ fail: "backup" });
+  assert.notEqual(failed.status, 0);
+  assert.doesNotMatch(failed.commands, /docker compose run --rm migrate/);
+  assert.equal(failed.tag.trim(), "IMAGE_TAG=" + previous);
+  assert.equal(failed.cleanup, "");
 });

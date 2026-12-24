@@ -13,6 +13,10 @@ export function ForecastConfidence({ confidence }: ForecastConfidenceProps) {
       <div className={styles.copy}>
         <h3 id="confidence-title">Надёжность прогноза</h3>
         <p><b>По данным:</b> ECMWF IFS, DWD ICON и NOAA/NCEP GFS — через Open-Meteo</p>
+        <details className={styles.explanation}>
+          <summary>Как понимать оценку</summary>
+          <p>Это расчётный индекс качества данных, а не вероятность точного прогноза. Учитываются свежесть и полнота данных, срок прогноза и, при наличии, согласованность моделей.</p>
+        </details>
       </div>
       <div
         aria-label="Надёжность прогноза"

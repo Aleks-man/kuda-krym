@@ -17,18 +17,20 @@ jobs:
     name: Check public website
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      DEPLOYMENT_WEB_URL: https://kudakrym.ru
     steps:
-      - name: Check HTTPS response
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: ".nvmrc"
+      - name: Check homepage and rendered forecasts
         shell: bash
         run: |
-          curl \
-            --fail \
-            --location \
-            --max-time 20 \
-            --retry 3 \
-            --retry-all-errors \
-            --retry-delay 5 \
-            --show-error \
-            --silent \
-            --output /dev/null \
-            https://kudakrym.ru/
+          for attempt in 1 2 3; do
+            if npm run check:uptime; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 5; fi
+          done
+          exit 1

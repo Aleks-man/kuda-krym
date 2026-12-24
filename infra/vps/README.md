@@ -198,6 +198,9 @@ df -h
 ```powershell
 scp infra/vps/deploy.sh alexandr@SERVER_IP:/tmp/kuda-krym-deploy-new.sh
 scp infra/vps/cleanup-images.sh alexandr@SERVER_IP:/tmp/kuda-krym-cleanup-new.sh
+scp infra/vps/backup-postgres.sh alexandr@SERVER_IP:/tmp/kuda-krym-backup-new.sh
+scp infra/vps/kuda-krym-backup.service alexandr@SERVER_IP:/tmp/kuda-krym-backup.service
+scp infra/vps/kuda-krym-backup.timer alexandr@SERVER_IP:/tmp/kuda-krym-backup.timer
 ```
 
 2. На сервере проверьте синтаксис и установите файлы:
@@ -205,11 +208,88 @@ scp infra/vps/cleanup-images.sh alexandr@SERVER_IP:/tmp/kuda-krym-cleanup-new.sh
 ```bash
 bash -n /tmp/kuda-krym-deploy-new.sh &&
 bash -n /tmp/kuda-krym-cleanup-new.sh &&
+bash -n /tmp/kuda-krym-backup-new.sh &&
 sudo cp /usr/local/sbin/kuda-krym-deploy /usr/local/sbin/kuda-krym-deploy.backup-$(date +%Y%m%d-%H%M%S) &&
 sudo install -o root -g root -m 750 /tmp/kuda-krym-cleanup-new.sh /usr/local/sbin/kuda-krym-cleanup-images &&
+sudo install -o root -g root -m 750 /tmp/kuda-krym-backup-new.sh /usr/local/sbin/kuda-krym-backup-postgres &&
+sudo install -o root -g root -m 644 /tmp/kuda-krym-backup.service /etc/systemd/system/kuda-krym-backup.service &&
+sudo install -o root -g root -m 644 /tmp/kuda-krym-backup.timer /etc/systemd/system/kuda-krym-backup.timer &&
 sudo install -o root -g root -m 750 /tmp/kuda-krym-deploy-new.sh /usr/local/sbin/kuda-krym-deploy
 ```
 
-SSH-обёртку, sudoers и GitHub Secrets менять не нужно. Установка не запускает
+SSH-обёртку, sudoers и GitHub Secrets менять не нужно. Установите backup-скрипт до нового deploy-скрипта: без успешного бэкапа обновление
+теперь остановится до миграций и изменения IMAGE_TAG. Установка не запускает
 деплой и ничего не удаляет; автоматическая очистка начнёт работать со следующего
 успешного деплоя. В его логе появятся `Removing ...` либо причина пропуска.
+
+## Ежедневные бэкапы и проверка восстановления
+
+После установки файлов выше включите расписание и сразу выполните один бэкап:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now kuda-krym-backup.timer
+sudo systemctl start kuda-krym-backup.service
+sudo systemctl list-timers kuda-krym-backup.timer
+sudo journalctl -u kuda-krym-backup.service -n 30 --no-pager
+```
+
+Таймер запускается ежедневно в 03:15 по времени сервера с задержкой до 15 минут.
+Пропущенный запуск выполняется после включения сервера. Скрипт также запускается
+перед миграциями каждого автодеплоя. Обе задачи используют одну блокировку.
+Копия сначала пишется во временный файл; ошибка pg_dump, gzip или нехватка места
+прерывает задачу, незавершённый файл удаляется. Успешные копии хранятся 14 дней в
+/opt/kuda-krym/backups с доступом только владельцу. Старые копии удаляются только
+после создания новой. Настройте уведомления о failed-задачах на VPS.
+
+Внешнее хранилище в репозитории не задано. Настройте отдельное копирование этого
+каталога на другой сервер или в объектное хранилище и проверьте его журнал;
+локальная копия на VPS не защищает от отказа диска.
+
+Проверяйте восстановление после изменения схемы и периодически. Следующий пример
+работает только с отдельным временным контейнером, без сети, портов и production-
+томов. Замените путь backup_file реальным файлом; для нестандартного пользователя
+или имени БД замените kuda_krym соответствующими значениями. Это проверка
+восстановления, не восстановление production:
+
+```bash
+(
+  set -euo pipefail
+  backup_file=/opt/kuda-krym/backups/REPLACE_WITH_REAL_BACKUP.sql.gz
+  gzip -t "$backup_file"
+  restore_container="kuda-krym-restore-check-$(date +%s)-$$"
+  trap 'docker rm -f "$restore_container" >/dev/null 2>&1 || true' EXIT
+  docker run -d --rm --network none --name "$restore_container" \
+    -e POSTGRES_HOST_AUTH_METHOD=trust \
+    -e POSTGRES_USER=kuda_krym -e POSTGRES_DB=kuda_krym postgres:17-alpine
+  for attempt in {1..30}; do
+    if docker exec "$restore_container" pg_isready -U kuda_krym -d kuda_krym; then break; fi
+    sleep 2
+  done
+  docker exec "$restore_container" pg_isready -U kuda_krym -d kuda_krym
+  gzip -dc "$backup_file" | docker exec -i "$restore_container" \
+    psql -v ON_ERROR_STOP=1 -U kuda_krym -d kuda_krym
+  docker exec "$restore_container" psql -v ON_ERROR_STOP=1 -U kuda_krym -d kuda_krym \
+    -c 'SELECT COUNT(*) AS beaches FROM beaches;'
+)
+```
+
+Проверьте не только завершение команды, но и наличие ожидаемых данных. Временный
+контейнер удаляется при выходе, в том числе при ошибке восстановления.
+
+## Проверка работающего прогноза
+
+Workflow Production uptime каждые 15 минут проверяет главную, прогноз Симферополя
+и погоду/море Ялты. Проверяется наличие отрисованного прогноза, доступность
+измерений и возраст погодного/морского источника не более двух часов. Закрытые
+health endpoints API при этом не публикуются наружу.
+
+```powershell
+$env:DEPLOYMENT_WEB_URL="https://kudakrym.ru"
+npm run check:uptime
+```
+
+Проверка требует новой версии web с атрибутами доступности источников; запускайте
+её после деплоя этой версии. Перед ошибкой workflow выполняет три попытки с интервалом пять секунд, чтобы
+единичный сетевой сбой не создавал ложное оповещение. В GitHub включите уведомления Actions о failed workflows для своего
+аккаунта и проверьте доставку: настройка почты не хранится в репозитории.
