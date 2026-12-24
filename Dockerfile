@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:20.19.1-bookworm-slim AS dependencies
+FROM node:24.24.0-bookworm-slim AS dependencies
 
 WORKDIR /app
 
@@ -26,7 +26,7 @@ COPY . .
 RUN npm run build --workspace @kuda-krym/contracts \
     && npm run build --workspace @kuda-krym/web
 
-FROM node:20.19.1-bookworm-slim AS runner
+FROM node:24.24.0-bookworm-slim AS runner
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

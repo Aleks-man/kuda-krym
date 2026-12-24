@@ -64,7 +64,12 @@ export function ForecastSummary({
   const specialIcon = hasConditionsIcon(sky.variant);
 
   return (
-    <section className={styles.section} aria-labelledby="forecast-title">
+    <section className={styles.section} aria-labelledby="forecast-title"
+      data-weather-updated-at={freshness.sources.weather.generatedAt}
+      data-weather-available={Number.isFinite(weather.temperatureCelsius)}
+      data-marine-updated-at={showMarine ? freshness.sources.marine?.generatedAt : undefined}
+      data-marine-available={showMarine ? freshness.sources.marine !== null && current.marine.seaSurfaceTemperatureCelsius !== null && current.marine.waveHeightMeters !== null : undefined}
+    >
       <ForecastAutoRefresh generatedAt={generatedAt} />
       <div className={styles.heading}>
         <div>

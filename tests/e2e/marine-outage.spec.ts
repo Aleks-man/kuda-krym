@@ -8,6 +8,8 @@ test.describe("marine provider outage", () => {
       await page.route("https://api-maps.yandex.ru/**", route => route.abort());
       await page.goto(path);
       await expect(page.getByText("Морские данные недоступны", { exact: true })).toBeVisible();
+      await expect(page.locator('section[aria-labelledby="forecast-title"]')).toHaveAttribute("data-marine-available", "false");
+      await expect(page.locator('section[aria-labelledby="forecast-title"]')).toHaveAttribute("data-weather-available", "true");
       const card = page.getByRole("region", { name: "Погода сейчас", exact: true });
       await expect(card.getByRole("group", { name: "Температура воздуха" }).locator("strong")).toHaveText("21°");
       for (const label of ["Вода", "Волна"]) {

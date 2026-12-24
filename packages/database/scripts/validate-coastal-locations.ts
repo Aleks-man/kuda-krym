@@ -1,3 +1,4 @@
+import { requestForecast } from "./forecast-point-validation.js";
 import { seedCoastalLocations } from "../prisma/seed-data/coastal-locations.js";
 
 const weatherUrl = "https://api.open-meteo.com/v1/forecast";
@@ -19,8 +20,8 @@ for (const location of seedCoastalLocations) {
     }),
   ]);
 
-  if (!weather.available) failures.push(`${location.slug}: weather unavailable`);
-  if (!marine.available) failures.push(`${location.slug}: marine unavailable`);
+  if (!weather.available) failures.push(`${location.slug}: weather unavailable (${weather.reason})`);
+  if (!marine.available) failures.push(`${location.slug}: marine unavailable (${marine.reason})`);
 }
 
 if (failures.length > 0) {
@@ -30,23 +31,3 @@ if (failures.length > 0) {
 console.log(
   `Validated weather and marine forecasts for ${seedCoastalLocations.length} coastal locations.`,
 );
-
-async function requestForecast(
-  baseUrl: string,
-  parameters: Record<string, string>,
-) {
-  const url = new URL(baseUrl);
-  for (const [name, value] of Object.entries(parameters)) {
-    url.searchParams.set(name, value);
-  }
-  url.searchParams.set("forecast_days", "1");
-
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) return { available: false };
-
-  const payload = (await response.json()) as {
-    hourly?: Record<string, unknown[] | undefined>;
-  };
-  const values = Object.values(payload.hourly ?? {}).flatMap((value) => value ?? []);
-  return { available: values.some((value) => value !== null) };
-}

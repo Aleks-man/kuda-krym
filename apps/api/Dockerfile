@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:20.19.1-bookworm-slim AS dependencies
+FROM node:24.24.0-bookworm-slim AS dependencies
 
 WORKDIR /app
 
@@ -20,7 +20,7 @@ RUN npm run build --workspace @kuda-krym/contracts \
     && npm run build --workspace @kuda-krym/database \
     && npm run build --workspace @kuda-krym/api
 
-FROM node:20.19.1-bookworm-slim AS migration-dependencies
+FROM node:24.24.0-bookworm-slim AS migration-dependencies
 
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -48,7 +48,7 @@ USER node
 
 CMD ["npm", "run", "deploy", "--workspace", "@kuda-krym/database"]
 
-FROM node:20.19.1-bookworm-slim AS production-dependencies
+FROM node:24.24.0-bookworm-slim AS production-dependencies
 
 ENV NODE_ENV=production
 WORKDIR /app
@@ -62,7 +62,7 @@ COPY packages/database/package.json packages/database/package.json
 RUN npm ci --omit=dev --workspace @kuda-krym/api --include-workspace-root \
     && npm cache clean --force
 
-FROM node:20.19.1-bookworm-slim AS runner
+FROM node:24.24.0-bookworm-slim AS runner
 
 ENV NODE_ENV=production
 ENV PORT=4000

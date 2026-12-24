@@ -49,3 +49,18 @@ HTML report with:
 ```powershell
 npm run test:e2e:report
 ```
+
+CI also starts separate fixture modes after the main suite (without rebuilding):
+
+```powershell
+$env:E2E_CURRENT_UNAVAILABLE="1"
+npm exec -- playwright test current-weather-fallback.spec.ts --project=chromium
+Remove-Item Env:E2E_CURRENT_UNAVAILABLE
+$env:E2E_MARINE_UNAVAILABLE="1"
+npm exec -- playwright test marine-outage.spec.ts --project=chromium
+Remove-Item Env:E2E_MARINE_UNAVAILABLE
+```
+
+Run modes sequentially: each starts its own fixture/API/web servers. Keep both
+flags unset for the normal suite. Real upstream availability is checked separately
+by `npm run validate:weather`, not by these deterministic scenarios.
