@@ -83,6 +83,7 @@ export function CoastalForecastFinder({ locations }: CoastalForecastFinderProps)
             setActiveIndex(0);
           }}
           onFocus={() => setIsOpen(true)}
+          onClick={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Например, Николаевка"
           role="combobox"
@@ -90,6 +91,7 @@ export function CoastalForecastFinder({ locations }: CoastalForecastFinderProps)
         />
         <span
           aria-hidden={!isOpen}
+          inert={!isOpen}
           className={`${fieldStyles.dropdown} ${isOpen ? fieldStyles.dropdownOpen : ""}`}
           id={listboxId}
           role="listbox"
