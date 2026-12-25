@@ -12,9 +12,9 @@ for (const width of [320, 428, 768, 1280]) {
       await expect(current.getByRole("group", { name: "Температура воздуха" }).locator("strong")).toHaveText("21°");
       expect(await range.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      const picker = page.getByRole("combobox", { name: "День прогноза" });
-      await picker.click();
-      await page.getByRole("option").nth(1).click();
+      const picker = page.getByRole("group", { name: "День прогноза", exact: true });
+      await expect(picker.getByRole("button").first().locator("[title*=максимальная]")).toHaveText("−4°+19°");
+      await picker.getByRole("button").nth(1).click();
       await expect(range).toHaveText("Сегодня: мин. −4° · макс. +19°");
     });
   }

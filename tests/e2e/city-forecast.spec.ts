@@ -15,9 +15,9 @@ test("opens the Simferopol weather forecast without marine conditions", async ({
   await expect(forecast.getByText("Вода", { exact: true })).toHaveCount(0);
   await expect(forecast.getByText("Волна", { exact: true })).toHaveCount(0);
   await expect(forecast.getByText("Море — Open-Meteo Marine API")).toHaveCount(0);
-  await forecast.getByRole("combobox", { name: "День прогноза" }).click();
-  await expect(forecast.getByRole("option")).toHaveText(expectedDays);
-  await forecast.getByRole("combobox", { name: "День прогноза" }).press("Escape");
+  const days = forecast.getByRole("group", { name: "День прогноза", exact: true }).getByRole("button");
+  await expect(days).toHaveCount(expectedDays.length);
+  for (const [index, label] of expectedDays.entries()) await expect(days.nth(index)).toHaveAttribute("aria-label", label);
 });
 
 for (const place of [{ slug: "bakhchisaray", name: "Бахчисарай" }, { slug: "krasnogvardeyskoye", name: "Красногвардейское" }]) {

@@ -161,7 +161,18 @@
   .hour { min-width: 136px; padding-inline: 8px; }
   .temperature strong { font-size: 19px; }
 }
-@media (prefers-reduced-motion: reduce) { .tabs button { transition: none; } }
 
-.datePicker { width: min(100%, 280px); margin-bottom: 12px; }
-@media (max-width: 600px) { .datePicker { width: 100%; } }
+
+.dayStrip { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; margin-bottom: 12px; padding: 3px 3px 8px; }
+.dayButton { flex: 1 0 94px; display: grid; min-width: 94px; min-height: 132px; padding: 12px 8px; justify-items: center; gap: 3px; border: 1px solid var(--border); border-radius: 16px; background: rgb(255 255 255 / 84%); color: var(--foreground); font: inherit; cursor: pointer; }
+.dayButton:hover { background: #e8f4f0; border-color: var(--accent); }
+.dayButton[aria-pressed="true"] { border-color: var(--accent-strong); background: #dfefeb; box-shadow: inset 0 0 0 1px var(--accent-strong); }
+.dayButton:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.dayName { font-size: 14px; font-weight: 800; line-height: 1.3; text-transform: capitalize; }
+.dayCaption { color: #385650; font-size: 12px; line-height: 1.4; }
+.dayIcon { --condition-cloud: #b7cfcc; --condition-rain: #327c9b; --condition-snow: #427b91; display: grid; width: 40px; height: 36px; margin: 3px 0; place-items: center; }
+.dayIcon svg { width: 40px; height: 36px; }
+.dayRange { display: flex; justify-content: center; gap: 8px; font-size: 15px; line-height: 1.4; white-space: nowrap; }
+.dayRange > span { color: #385650; }
+.dayRange strong { font-weight: 850; }
+@media (max-width: 600px) { .dayButton { flex-basis: 90px; min-width: 90px; } }

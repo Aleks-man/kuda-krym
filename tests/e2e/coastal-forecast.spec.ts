@@ -23,9 +23,9 @@ test("shows a seven-day coastal forecast from all configured sources", async ({
   await expect(
     forecast.getByRole("heading", { level: 3, name: "Прогноз на неделю" }),
   ).toBeVisible();
-  await forecast.getByRole("combobox", { name: "День прогноза" }).click();
-  await expect(forecast.getByRole("option")).toHaveText(expectedDays);
-  await forecast.getByRole("combobox", { name: "День прогноза" }).press("Escape");
+  const days = forecast.getByRole("group", { name: "День прогноза", exact: true }).getByRole("button");
+  await expect(days).toHaveCount(expectedDays.length);
+  for (const [index, label] of expectedDays.entries()) await expect(days.nth(index)).toHaveAttribute("aria-label", label);
   await expect(forecast.locator("#forecast-days-timeline")).toBeVisible();
 
   await expect(
