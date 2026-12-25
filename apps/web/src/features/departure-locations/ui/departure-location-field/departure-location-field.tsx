@@ -107,6 +107,7 @@ export function DepartureLocationField({ value, onChange, preserveSelectionOnFoc
               setActiveIndex(0);
             }
           }}
+          onClick={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Введите город или посёлок"
           role="combobox"
@@ -119,6 +120,7 @@ export function DepartureLocationField({ value, onChange, preserveSelectionOnFoc
         />
         <span
           aria-hidden={!isOpen}
+          inert={!isOpen}
           className={`${styles.dropdown} ${isOpen ? styles.dropdownOpen : ""}`}
           id={listboxId}
           role="listbox"

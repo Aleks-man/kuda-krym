@@ -6,6 +6,8 @@
   --accent-strong: #005d69;
   --accent-soft: #dff1ef;
   --border: #d9e5e2;
+  --disclosure-duration: 240ms;
+  --disclosure-easing: cubic-bezier(.2, .8, .2, 1);
   --muted: #3d5852;
   --text-on-background: #29463f;
   --page-title-size: clamp(36px, 6vw, 56px);
@@ -81,6 +83,7 @@ a {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
 

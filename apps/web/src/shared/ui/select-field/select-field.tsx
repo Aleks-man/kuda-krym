@@ -121,6 +121,7 @@ export function SelectField({
 
         <div
           aria-hidden={!isOpen}
+          inert={!isOpen}
           className={`${styles.dropdown} ${isOpen ? styles.dropdownOpen : ""}`}
           id={listboxId}
           role="listbox"

@@ -1,3 +1,4 @@
+import { AnimatedDetails } from "@/shared/ui/animated-details/animated-details";
 import type { RecommendationResponse } from "@kuda-krym/contracts";
 import Image from "next/image";
 import Link from "next/link";
@@ -104,11 +105,7 @@ export function RecommendationResults({ result, ref }: RecommendationResultsProp
         ))}
       </div>
       {alternatives.length > 0 ? (
-        <details className={styles.alternatives}>
-          <summary>
-            Показать остальные варианты
-            <span>{alternatives.length}</span>
-          </summary>
+        <AnimatedDetails className={styles.alternatives} summary={<>Показать остальные варианты<span>{alternatives.length}</span></>}>
           <ol>
             {alternatives.map((item) => {
               const weakConditions = getWeakConditions(item);
@@ -157,7 +154,7 @@ export function RecommendationResults({ result, ref }: RecommendationResultsProp
               );
             })}
           </ol>
-        </details>
+        </AnimatedDetails>
       ) : null}
     </section>
   );
@@ -242,9 +239,8 @@ function AlternativeFreshness({ item }: { item: RecommendationItem }) {
     : weatherStale ? "Погода не обновилась" : marineStale ? "Данные моря не обновились" : "Прогноз не обновился";
 
   return (
-    <details className={styles.alternativeNotice}>
-      <summary>{label}</summary>
+    <AnimatedDetails className={styles.alternativeNotice} summary={label}>
       <RecommendationFreshness item={item} />
-    </details>
+    </AnimatedDetails>
   );
 }

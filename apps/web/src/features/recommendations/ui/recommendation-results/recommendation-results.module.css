@@ -25,7 +25,7 @@
 .cardLink::after { position: absolute; z-index: 2; inset: 0; border-radius: inherit; content: ""; }
 .cardLink:focus-visible { outline: none; }
 .empty { grid-column: 1 / -1; margin-top: 16px; padding: 22px; border-radius: 18px; background: rgb(255 255 255 / 65%); color: var(--muted); }
-.alternatives { display: grid; }
+.alternatives { display: block; }
 .alternatives > summary { display: flex; width: fit-content; min-width: 260px; padding: 14px 18px; align-items: center; justify-content: space-between; border-radius: 14px; background: var(--foreground); color: white; font-size: 13px; font-weight: 800; cursor: pointer; list-style: none; gap: 18px; }
 .alternatives > summary::-webkit-details-marker { display: none; }
 .alternatives > summary span { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: rgb(255 255 255 / 14%); font-size: 11px; }
