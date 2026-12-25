@@ -32,7 +32,7 @@ export default defineConfig({
   projects: [
     {
       name: "forecast-webkit",
-      testMatch: ["forecast-readability.spec.ts", "forecast-viewed-date.spec.ts", "daily-temperature.spec.ts", "production-reliability.spec.ts"],
+      testMatch: ["forecast-readability.spec.ts", "forecast-viewed-date.spec.ts", "daily-temperature.spec.ts", "production-reliability.spec.ts", "forecast-summary-layout.spec.ts"],
       use: { ...devices["Desktop Safari"] },
     },
     {
