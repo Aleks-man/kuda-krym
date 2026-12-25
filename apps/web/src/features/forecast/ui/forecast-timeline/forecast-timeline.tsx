@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { SelectField } from "@/shared/ui/select-field/select-field";
 
-import type { ForecastHour, ForecastSunTimes } from "@kuda-krym/contracts";
+import type { DailyTemperature, ForecastHour, ForecastSunTimes } from "@kuda-krym/contracts";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { summarizeForecastDays } from "../../model/forecast-day-summary";
+import { formatDailyTemperature } from "../../model/daily-temperature";
 import { UvIndex } from "../uv-index/uv-index";
 import { getForecastWeatherPresentation, precipitationAmountDescription } from "../../model/forecast-weather-presentation";
 import { ConditionsIcon } from "../conditions-icon/conditions-icon";
@@ -12,11 +13,13 @@ import { formatForecastDateOption, selectForecastDays } from "../../model/foreca
 import { formatForecastTime, formatForecastUpdatedAt, formatMeasurement } from "../../model/forecast-view";
 import styles from "./forecast-timeline.module.css";
 
-type Props = Readonly<{ locationName: string; initialDate?: string; fromRecommendations?: boolean; catalogHref: "/beaches" | "/coast"; generatedAt: string; hours: ForecastHour[]; showMarine?: boolean; sunTimes: ForecastSunTimes[] }>;
+type Props = Readonly<{ locationName: string; initialDate?: string; fromRecommendations?: boolean; catalogHref: "/beaches" | "/coast"; generatedAt: string; hours: ForecastHour[]; dailyTemperatures: DailyTemperature[]; showMarine?: boolean; sunTimes: ForecastSunTimes[] }>;
 type DragState = { pointerId: number; startX: number; scrollLeft: number };
 
-export function ForecastTimeline({ initialDate, fromRecommendations, locationName, catalogHref, generatedAt, hours, showMarine = true, sunTimes }: Props) {
+export function ForecastTimeline({ initialDate, fromRecommendations, locationName, catalogHref, generatedAt, hours, dailyTemperatures, showMarine = true, sunTimes }: Props) {
   const days = useMemo(() => selectForecastDays(hours), [hours]);
+  const daySummaries = useMemo(() => summarizeForecastDays(days, hours, dailyTemperatures), [days, hours, dailyTemperatures]);
+  const dayStripRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const initialSelectionRef = useRef<string | undefined>(undefined);
   const scrollTargetRef = useRef<number | null>(null);
@@ -29,6 +32,15 @@ export function ForecastTimeline({ initialDate, fromRecommendations, locationNam
       scrollTargetRef.current = scrollToDay(scrollerRef.current, initialDate, "instant");
     }
   }, [initialDate, days]);
+  useEffect(() => {
+    const strip = dayStripRef.current;
+    const selected = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !selected) return;
+    const stripBox = strip.getBoundingClientRect();
+    const buttonBox = selected.getBoundingClientRect();
+    if (buttonBox.left < stripBox.left) strip.scrollLeft -= stripBox.left - buttonBox.left;
+    else if (buttonBox.right > stripBox.right) strip.scrollLeft += buttonBox.right - stripBox.right;
+  }, [selectedDay?.dateKey]);
   if (!selectedDay) return null;
   const selectedSunTimes = sunTimes.find((item) => item.date === selectedDay.dateKey);
 
@@ -43,18 +55,34 @@ export function ForecastTimeline({ initialDate, fromRecommendations, locationNam
         <p className={styles.eyebrow}>Почасовой прогноз</p>
         <h3 id="forecast-timeline-title">Прогноз на неделю</h3>
       </div>
-      <div className={styles.datePicker}>
-        <SelectField
-          hideLabel
-          label="День прогноза"
-          name="forecastDate"
-          value={selectedDay.dateKey}
-          onChange={(dateKey) => {
-            setSelectedDate(dateKey);
-            scrollTargetRef.current = scrollToDay(scrollerRef.current, dateKey);
-          }}
-          options={days.map((day) => ({ value: day.dateKey, label: formatForecastDateOption(day.dateKey) }))}
-        />
+      <div aria-label="День прогноза" className={styles.dayStrip} ref={dayStripRef} role="group">
+        <input name="forecastDate" type="hidden" value={selectedDay.dateKey} />
+        {daySummaries.map(day => (
+          <button
+            aria-label={formatForecastDateOption(day.dateKey)}
+            aria-describedby={"forecast-day-" + day.dateKey}
+            aria-pressed={day.dateKey === selectedDay.dateKey}
+            className={styles.dayButton}
+            data-date={day.dateKey}
+            key={day.dateKey}
+            onClick={() => {
+              setSelectedDate(day.dateKey);
+              scrollTargetRef.current = scrollToDay(scrollerRef.current, day.dateKey);
+            }}
+            type="button"
+          >
+            <span hidden id={"forecast-day-" + day.dateKey}>{day.weather.label + "; мин. " + formatDailyTemperature(day.minimumCelsius) + "; макс. " + formatDailyTemperature(day.maximumCelsius) + (day.rangeFromHourly ? "; по доступным часам" : "")}</span>
+            <span className={styles.dayName}>{day.heading}</span>
+            <time className={styles.dayCaption} dateTime={day.dateKey}>{day.caption}</time>
+            <span aria-label={day.weather.label} className={styles.dayIcon} role="img" title={"В течение дня: " + day.weather.label}>
+              <ConditionsIcon variant={day.weather.variant} />
+            </span>
+            <span className={styles.dayRange} title={day.rangeFromHourly ? "Мин./макс. по доступным часам" : "Минимальная и максимальная температура за сутки"}>
+              <span>{formatDailyTemperature(day.minimumCelsius)}</span>
+              <strong>{formatDailyTemperature(day.maximumCelsius)}</strong>
+            </span>
+          </button>
+        ))}
       </div>
       <section aria-label={selectedDay.label} className={styles.day} id="forecast-days-timeline">
         <header>

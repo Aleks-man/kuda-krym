@@ -141,7 +141,7 @@ export function ForecastSummary({
       </div>
 
       {showMarine ? <ConditionScores scores={current.scores} /> : null}
-      <ForecastTimeline key={currentLabel + (initialDate ?? "")} initialDate={initialDate} fromRecommendations={fromRecommendations} locationName={currentLabel} catalogHref={catalogHref} generatedAt={generatedAt} hours={forecastHours} showMarine={showMarine} sunTimes={sunTimes} />
+      <ForecastTimeline key={currentLabel + (initialDate ?? "")} initialDate={initialDate} fromRecommendations={fromRecommendations} locationName={currentLabel} catalogHref={catalogHref} generatedAt={generatedAt} hours={forecastHours} dailyTemperatures={dailyTemperatures} showMarine={showMarine} sunTimes={sunTimes} />
 
       <ForecastConfidence confidence={current.confidence} />
       <ForecastProvenance generatedAt={generatedAt} showMarine={showMarine} />

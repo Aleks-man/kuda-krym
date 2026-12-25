@@ -28,12 +28,10 @@ for (const width of [1280, 390]) {
       }
 
       // Changing the forecast day must keep the location context.
-      const datePicker = page.getByRole("combobox", { name: "День прогноза" });
-      await datePicker.click();
-      const lastDate = page.getByRole("option").last();
-      const dateLabel = (await lastDate.textContent())!.trim();
+      const datePicker = page.getByRole("group", { name: "День прогноза", exact: true });
+      const lastDate = datePicker.getByRole("button").last();
       await lastDate.click();
-      await expect(datePicker).toContainText(dateLabel);
+      await expect(lastDate).toHaveAttribute("aria-pressed", "true");
       await expect(place).toHaveText(destination.name);
       const back = card.getByRole("link", { name: destination.label, exact: true });
       await expect(back).toHaveAttribute("href", destination.href);
