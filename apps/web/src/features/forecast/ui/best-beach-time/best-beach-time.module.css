@@ -1,0 +1,8 @@
+.note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: rgb(25 126 126 / 6%); color: var(--foreground); }
+.icon { flex: none; display: grid; width: 30px; height: 30px; border-radius: 50%; place-items: center; background: rgb(25 126 126 / 9%); color: var(--accent-strong); font-size: 20px; line-height: 1; }
+.heading { margin: 0 0 3px; color: var(--muted); font-size: 12px; font-weight: 750; line-height: 1.4; }
+.range { margin: 0; color: var(--accent-strong); font-size: 16px; font-weight: 800; line-height: 1.35; }
+.explanation { margin: 4px 0 0; color: #385650; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.note[data-available="false"] { background: rgb(25 126 126 / 3%); }
+.note[data-available="false"] .range { font-size: 14px; }
+@media (max-width: 400px) { .note { padding-inline: 12px; } }
