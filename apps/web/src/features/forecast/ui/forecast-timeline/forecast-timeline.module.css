@@ -176,3 +176,5 @@
 .dayRange > span { color: #385650; }
 .dayRange strong { font-weight: 850; }
 @media (max-width: 600px) { .dayButton { flex-basis: 90px; min-width: 90px; } }
+
+.hour[data-best-time="true"] { box-shadow: inset 0 3px 0 var(--accent); }

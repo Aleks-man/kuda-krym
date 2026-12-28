@@ -6,6 +6,8 @@ import type { DailyTemperature, ForecastHour, ForecastSunTimes } from "@kuda-kry
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { summarizeForecastDays } from "../../model/forecast-day-summary";
 import { formatDailyTemperature } from "../../model/daily-temperature";
+import { findBestBeachTime, isBestBeachHour } from "../../model/best-beach-time";
+import { BestBeachTime } from "../best-beach-time/best-beach-time";
 import { UvIndex } from "../uv-index/uv-index";
 import { getForecastWeatherPresentation, precipitationAmountDescription } from "../../model/forecast-weather-presentation";
 import { ConditionsIcon } from "../conditions-icon/conditions-icon";
@@ -19,6 +21,9 @@ type DragState = { pointerId: number; startX: number; scrollLeft: number };
 export function ForecastTimeline({ initialDate, fromRecommendations, locationName, catalogHref, generatedAt, hours, dailyTemperatures, showMarine = true, sunTimes }: Props) {
   const days = useMemo(() => selectForecastDays(hours), [hours]);
   const daySummaries = useMemo(() => summarizeForecastDays(days, hours, dailyTemperatures), [days, hours, dailyTemperatures]);
+  const beachWindows = useMemo(() => new Map(showMarine ? days.map(day => [day.dateKey,
+    findBestBeachTime(hours, day.dateKey, sunTimes.find(sun => sun.date === day.dateKey), day.hours[0]!.time),
+  ] as const) : []), [days, hours, sunTimes, showMarine]);
   const dayStripRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const initialSelectionRef = useRef<string | undefined>(undefined);
@@ -93,6 +98,7 @@ export function ForecastTimeline({ initialDate, fromRecommendations, locationNam
         <p aria-label="Просматриваемый день" aria-atomic="true" className={styles.viewedDate} role="status">
           <time dateTime={selectedDay.dateKey}>{formatForecastDateOption(selectedDay.dateKey)}</time>
         </p>
+        {beachWindows.get(selectedDay.dateKey) ? <BestBeachTime value={beachWindows.get(selectedDay.dateKey)!} /> : null}
         <div
           aria-label="Почасовой прогноз: прокрутка по времени"
           className={styles.scroller}
@@ -126,6 +132,7 @@ export function ForecastTimeline({ initialDate, fromRecommendations, locationNam
               <MemoForecastHourCard
                 dateKey={dateKey}
                 hour={hour}
+                isRecommended={isBestBeachHour(hour.time, beachWindows.get(dateKey))}
                 isDayStart={index > 0 && timelineHours[index - 1]?.dateKey !== dateKey}
                 key={`${dateKey}-${hour.time}`}
                 maximumTemperature={maximumTemperature}
@@ -206,17 +213,17 @@ function endDragging(event: ReactPointerEvent<HTMLDivElement>, dragRef: RefObjec
   delete event.currentTarget.dataset.dragging;
 }
 
-type CardProps = Readonly<{ dateKey: string; hour: ForecastHour; isDayStart: boolean; maximumTemperature: number; minimumTemperature: number; showMarine: boolean }>;
+type CardProps = Readonly<{ dateKey: string; hour: ForecastHour; isDayStart: boolean; isRecommended: boolean; maximumTemperature: number; minimumTemperature: number; showMarine: boolean }>;
 
 const MemoForecastHourCard = memo(ForecastHourCard);
 
-function ForecastHourCard({ dateKey, hour, isDayStart, maximumTemperature, minimumTemperature, showMarine }: CardProps) {
+function ForecastHourCard({ dateKey, hour, isDayStart, isRecommended, maximumTemperature, minimumTemperature, showMarine }: CardProps) {
   const weather = getForecastWeatherPresentation(hour);
   const temperaturePosition = getTemperaturePosition(hour.weather.temperatureCelsius, minimumTemperature, maximumTemperature);
   const isStrongWind = hour.weather.windSpeedMetersPerSecond >= 11;
   const isStrongGust = hour.weather.windGustMetersPerSecond >= 14;
   return (
-    <article className={styles.hour} data-date={dateKey} data-day-start={isDayStart || undefined}>
+    <article aria-label={isRecommended ? "Подходящее время для пляжа: " + formatForecastTime(hour.time) : undefined} className={styles.hour} data-best-time={isRecommended || undefined} data-date={dateKey} data-day-start={isDayStart || undefined}>
       <time dateTime={`${hour.time}Z`}>{formatForecastTime(hour.time)}</time>
       <div className={styles.weatherGroup}>
         <span aria-label={weather.label} className={styles.weatherSymbol} data-weather={weather.variant} role="img">
