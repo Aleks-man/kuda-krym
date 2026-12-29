@@ -6,3 +6,5 @@
 .note[data-available="false"] { background: rgb(25 126 126 / 3%); }
 .note[data-available="false"] .range { font-size: 14px; }
 @media (max-width: 400px) { .note { padding-inline: 12px; } }
+
+.hint { margin: 6px 0 0; color: var(--accent-strong); font-size: 12px; font-weight: 700; line-height: 1.5; }

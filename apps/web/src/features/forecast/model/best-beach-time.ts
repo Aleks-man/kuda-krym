@@ -34,6 +34,10 @@ function limitation(hour: ForecastHour): string | null {
   }
   return null;
 }
+export function isComfortableBeachHour(hour: ForecastHour): boolean {
+  return !missingData(hour) && !limitation(hour);
+}
+
 function quality(hour: ForecastHour): number {
   return Math.min(hour.scores.sea.score ?? 0, hour.scores.weather.score ?? 0);
 }
@@ -56,7 +60,7 @@ export function findBestBeachTime(hours: readonly ForecastHour[], dateKey: strin
     const run: ForecastHour[] = [];
     for (let offset = index; offset < Math.min(index + 3, daylight.length); offset++) {
       const hour = daylight[offset]!;
-      if (missingData(hour) || limitation(hour) || (run.length && timestamp(hour.time) !== timestamp(run.at(-1)!.time) + hourMs)) break;
+      if (!isComfortableBeachHour(hour) || (run.length && timestamp(hour.time) !== timestamp(run.at(-1)!.time) + hourMs)) break;
       run.push(hour);
       if (run.length >= 2) candidates.push([...run]);
     }
