@@ -34,7 +34,7 @@ export function summarizeCandidateWindows(
       }
 
       batch.available.push(
-        createSummary(
+        createCandidateWindowSummary(
           forecast.candidate, context.visitWindow, hourly,
           mapForecastFreshness(forecast.weather, forecast.marine, null), evaluatedAt,
         ),
@@ -45,7 +45,7 @@ export function summarizeCandidateWindows(
   );
 }
 
-function createSummary(
+export function createCandidateWindowSummary(
   candidate: CandidateWindowSummary["candidate"],
   visitWindow: RecommendationContext["visitWindow"],
   hourly: ReturnType<typeof mapForecastHours>,

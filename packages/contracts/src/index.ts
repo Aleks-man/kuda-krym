@@ -125,3 +125,5 @@ export { inlandForecastLocations, getInlandForecastLocation, type InlandForecast
 export { cityCoverImages } from "./cities/city-cover-images.js";
 
 export { dailyTemperatureSchema, type DailyTemperature } from "./forecast/daily-temperature.contract.js";
+
+export { bestDaysQuerySchema, bestDaysResponseSchema, type BestDaysQuery, type BestDaysResponse } from "./recommendations/best-days.contract.js";

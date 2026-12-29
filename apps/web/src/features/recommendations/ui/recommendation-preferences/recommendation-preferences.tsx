@@ -1,5 +1,7 @@
 "use client";
 
+import { readTripSearchMode, saveTripSearchMode } from "../../model/best-days-session";
+import { BestDays } from "../best-days/best-days";
 import type { RecommendationResponse } from "@kuda-krym/contracts";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { SelectField } from "@/shared/ui/select-field/select-field";
@@ -36,12 +38,85 @@ import styles from "./recommendation-preferences.module.css";
 
 export function RecommendationPreferences() {
   const client = useSyncExternalStore(subscribeToClientState, getClientSnapshot, getServerSnapshot);
+  return <RecommendationSearch key={client ? "client" : "server"} client={client} initialMode={client ? readTripSearchMode() : "where"} />;
+}
+
+function RecommendationSearch({ client, initialMode }: { client: boolean; initialMode: "where" | "when" }) {
+  const [mode, setMode] = useState(initialMode);
+  const [hasOpenedWhen, setHasOpenedWhen] = useState(initialMode === "when");
+  function selectMode(value: "where" | "when") {
+    if (value === "when") setHasOpenedWhen(true);
+    setMode(value);
+    saveTripSearchMode(value);
+  }
   return (
-    <RecommendationPreferencesForm
-      key={client ? "client" : "server"}
-      restored={client ? readRecommendationSession() : null}
-      persist={client}
-    />
+    <section
+      className={styles.section}
+      id="preferences"
+      aria-label="Подбор поездки к морю"
+    >
+      <div className={styles.tabs} role="tablist" aria-label="Режим подбора">
+        {(
+          [
+            ["where", "Куда поехать"],
+            ["when", "Когда поехать"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            disabled={!client}
+            id={"trip-tab-" + value}
+            aria-controls={"trip-panel-" + value}
+            aria-selected={mode === value}
+            tabIndex={mode === value ? 0 : -1}
+            onClick={() => selectMode(value)}
+            onKeyDown={(event) => {
+              if (
+                !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+              )
+                return;
+              event.preventDefault();
+              const next =
+                event.key === "Home"
+                  ? "where"
+                  : event.key === "End"
+                    ? "when"
+                    : mode === "where"
+                      ? "when"
+                      : "where";
+              selectMode(next);
+              document.getElementById("trip-tab-" + next)?.focus();
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div
+        className={styles.modePanel}
+        role="tabpanel"
+        id="trip-panel-where"
+        aria-labelledby="trip-tab-where"
+        hidden={mode !== "where"}
+      >
+        <RecommendationPreferencesForm
+          key={client ? "client" : "server"}
+          restored={client ? readRecommendationSession() : null}
+          persist={client}
+        />
+      </div>
+      <div
+        className={styles.modePanel}
+        role="tabpanel"
+        id="trip-panel-when"
+        aria-labelledby="trip-tab-when"
+        hidden={mode !== "when"}
+      >
+        {hasOpenedWhen ? <BestDays active={mode === "when"} /> : null}
+      </div>
+    </section>
   );
 }
 
@@ -111,11 +186,7 @@ function RecommendationPreferencesForm({ restored, persist }: { restored: Recomm
   }
 
   return (
-    <section
-      aria-labelledby="preferences-title"
-      className={styles.section}
-      id="preferences"
-    >
+    <>
       <div className={styles.intro}>
         <p>Подбор места</p>
         <h2 id="preferences-title">Найдём подходящее место у моря</h2>
@@ -126,6 +197,7 @@ function RecommendationPreferencesForm({ restored, persist }: { restored: Recomm
       </div>
 
       <form aria-busy={isLoading} className={styles.form} onSubmit={handleSubmit}>
+        <fieldset className={styles.controls} disabled={!persist} aria-label="Параметры поездки">
         <div className={styles.row}>
           <DepartureLocationField
             value={{ query: draft.originQuery, selected: draft.origin }}
@@ -203,9 +275,10 @@ function RecommendationPreferencesForm({ restored, persist }: { restored: Recomm
             {error}
           </div>
         ) : null}
+        </fieldset>
       </form>
       {result ? <RecommendationResults ref={resultsRef} result={result} /> : null}
-    </section>
+    </>
   );
 }
 

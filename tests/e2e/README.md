@@ -18,6 +18,7 @@ See docs/web-performance.md for image delivery and tablet regression coverage.
 - rendering verified media and a seven-day forecast on a beach page;
 - submitting recommendation preferences and rendering a validated result;
 - comparing selected beaches and opening their detail pages;
+- selecting the best dates for one coastal location, retaining both search forms and opening the matching forecast date;
 - detecting WCAG A/AA violations on key public pages;
 - skipping repeated navigation with the keyboard and identifying the current section.
 
