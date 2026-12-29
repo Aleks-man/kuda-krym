@@ -7,6 +7,7 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type Po
 import { summarizeForecastDays } from "../../model/forecast-day-summary";
 import { formatDailyTemperature } from "../../model/daily-temperature";
 import { findBestBeachTime, isBestBeachHour } from "../../model/best-beach-time";
+import { getDayPeriodHint } from "../../model/day-period-hint";
 import { BestBeachTime } from "../best-beach-time/best-beach-time";
 import { UvIndex } from "../uv-index/uv-index";
 import { getForecastWeatherPresentation, precipitationAmountDescription } from "../../model/forecast-weather-presentation";
@@ -98,7 +99,7 @@ export function ForecastTimeline({ initialDate, fromRecommendations, locationNam
         <p aria-label="Просматриваемый день" aria-atomic="true" className={styles.viewedDate} role="status">
           <time dateTime={selectedDay.dateKey}>{formatForecastDateOption(selectedDay.dateKey)}</time>
         </p>
-        {beachWindows.get(selectedDay.dateKey) ? <BestBeachTime value={beachWindows.get(selectedDay.dateKey)!} /> : null}
+        {beachWindows.get(selectedDay.dateKey) ? <BestBeachTime value={beachWindows.get(selectedDay.dateKey)!} periodHint={getDayPeriodHint(hours, selectedSunTimes, selectedDay.hours[0]!.time, beachWindows.get(selectedDay.dateKey))} /> : null}
         <div
           aria-label="Почасовой прогноз: прокрутка по времени"
           className={styles.scroller}
