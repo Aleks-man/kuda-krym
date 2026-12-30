@@ -324,11 +324,24 @@ export function BestDays({ active }: { active: boolean }) {
               </p>
             </>
           ) : (
-            <p className={styles.empty} role="status">
-              В ближайшие семь дней не найдено двух часов подряд с комфортными
-              условиями и достаточно полными данными о погоде и море. Попробуйте
-              другое время или место.
-            </p>
+            <div className={styles.empty}>
+              <p role="status">
+                В ближайшие семь дней не найдено двух часов подряд с комфортными
+                условиями и достаточно полными данными о погоде и море.
+                Попробуйте другое время или место.
+              </p>
+              <Link
+                className={styles.forecast}
+                href={
+                  "/coast/" +
+                  encodeURIComponent(result.location.slug) +
+                  "?from=recommendations#forecast-timeline-title"
+                }
+              >
+                Посмотреть прогноз: {result.location.name}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
           )}
         </section>
       ) : null}
