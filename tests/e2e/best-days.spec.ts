@@ -160,6 +160,8 @@ for (const width of [320, 428, 1000, 1280]) {
 test("explains empty results and allows retry after an error", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("tab", { name: "Когда поехать", exact: true }).click();
   const panel = page.getByRole("tabpanel", {
@@ -180,6 +182,26 @@ test("explains empty results and allows retry after an error", async ({
   await expect(panel.getByRole("status")).toContainText(
     "не найдено двух часов подряд",
   );
+  const forecastLink = panel.getByRole("link", {
+    name: "Посмотреть прогноз: Ялта",
+    exact: true,
+  });
+  await expect(forecastLink).toHaveAttribute(
+    "href",
+    "/coast/yalta?from=recommendations#forecast-timeline-title",
+  );
+  await forecastLink.click();
+  await expect(page).toHaveURL(
+    /\/coast\/yalta\?from=recommendations#forecast-timeline-title$/,
+  );
+  await page.getByRole("link", { name: "← К подбору", exact: true }).click();
+  await expect(
+    page.getByRole("tab", { name: "Когда поехать", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    panel.getByRole("combobox", { name: "Куда хотите поехать" }),
+  ).toHaveValue("Ялта");
+  await expect(forecastLink).toBeVisible();
   await page.unroute("**/api/best-days?*");
   await page.route("**/api/best-days?*", (route) =>
     route.fulfill({
