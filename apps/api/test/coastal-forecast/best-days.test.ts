@@ -234,3 +234,63 @@ describe("best days", () => {
     expect(select(f).data[0]!.score).toBeLessThan(fresh);
   });
 });
+
+describe("best days with personal limits", () => {
+  it("does not accept an interval whose average hides a cold or windy hour", () => {
+    const hours = [hour(), hour(undefined, 7)];
+    hours[0]!.marine.seaSurfaceTemperatureCelsius = 28;
+    hours[1]!.marine.seaSurfaceTemperatureCelsius = 20;
+    expect(select(forecast(hours), {...query, minWaterTemperatureCelsius: 24}).data).toEqual([]);
+    expect(select(forecast(hours), {...query, minWaterTemperatureCelsius: 24}).conditionExclusions).toContain("minWaterTemperatureCelsius");
+    hours[1]!.weather.windSpeedMetersPerSecond = 8;
+    expect(select(forecast(hours), {...query, maxWindSpeedMetersPerSecond: 6}).data).toEqual([]);
+  });
+  it("can find requested waves without relabelling them as calm or raising the score", () => {
+    const hours = [hour(undefined, 6, 55), hour(undefined, 7, 55), hour(undefined, 8, 55)];
+    for (const h of hours) { h.marine.waveHeightMeters = 1; h.scores.sea.factors.find(f => f.name === "waveHeight")!.score = 35; }
+    expect(select(forecast(hours)).data).toEqual([]);
+    const result = select(forecast(hours), {...query, minWaveHeightMeters: 0.8, maxWaveHeightMeters: 1.2});
+    expect(result.data).toHaveLength(1);
+    expect(result.data[0]!.conditions.waveHeightMeters).toBe(1);
+    expect(result.data[0]!.limitation).toBe("Волнение моря");
+    expect(result.data[0]!.score).toBeLessThan(90);
+  });
+  it("does not filter by unspecified comfort factors or a hidden wave ceiling", () => {
+    const hours = [hour(), hour(undefined, 7)];
+    for (const h of hours) { h.marine.waveHeightMeters = 6; h.weather.weatherCode = 95; h.weather.uvIndex = 8; h.weather.windSpeedMetersPerSecond = 20; h.marine.seaSurfaceTemperatureCelsius = 10; h.confidence.level = "LOW"; h.scores.sea.score = 0; h.scores.weather.score = 0; h.scores.sea.factors.forEach(f => f.score = 0); }
+    expect(select(forecast(hours), {...query, minWaveHeightMeters: 2}).data).toHaveLength(1);
+    expect(select(forecast(hours), {...query, minWaveHeightMeters: 2, maxWaveHeightMeters: 5}).data).toEqual([]);
+    expect(select(forecast(hours)).data).toEqual([]);
+  });
+  it("allows missing unrequested marine data but never assumes it matches a requested bound", () => {
+    const hours = [hour(), hour(undefined, 7)];
+    for (const h of hours) { h.marine.waveHeightMeters = null; h.marine.seaSurfaceTemperatureCelsius = null; }
+    const input = forecast(hours); input.freshness.sources.marine = null;
+    const result = select(input, {...query, maxWindSpeedMetersPerSecond: 4});
+    expect(result.data).toHaveLength(1);
+    expect(result.data[0]!.conditions.waveHeightMeters).toBeNull();
+    expect(select(input, {...query, maxWaveHeightMeters: 1}).data).toEqual([]);
+  });
+  it("uses inclusive bounds and rejects a single matching hour", () => {
+    const hours = [hour(), hour(undefined, 7)];
+    const q = {...query, minWaterTemperatureCelsius: 24, minWaveHeightMeters: 0.3, maxWaveHeightMeters: 0.3, maxWindSpeedMetersPerSecond: 3};
+    expect(select(forecast(hours), q).data).toHaveLength(1);
+    hours[1]!.marine.waveHeightMeters = 0.4;
+    expect(select(forecast(hours), q).data).toEqual([]);
+  });
+});
+
+ it("matches five-metre waves without changing forecast scores or applying old priorities", () => {
+   const hours = [hour(undefined, 6, 55), hour(undefined, 7, 55)];
+   for (const h of hours) { h.marine.waveHeightMeters = 5; h.scores.sea.factors.find(f => f.name === "waveHeight")!.score = 0; }
+   const input = forecast(hours); const before = structuredClone(input);
+   const results = (["calm_sea", "warm_water", "comfort"] as const).map(priority =>
+     select(input, {...query, priority, minWaveHeightMeters: 4, maxWaveHeightMeters: 5}).data);
+   expect(results[0]).toHaveLength(1);
+   expect(results[0]![0]!.conditions.waveHeightMeters).toBe(5);
+   expect(results[0]![0]!.limitation).toBe("Волнение моря");
+   expect(results[0]![0]!.score).toBeLessThan(80);
+   expect(results[1]).toEqual(results[0]); expect(results[2]).toEqual(results[0]);
+   expect(input).toEqual(before);
+   expect(select(input).data).toEqual([]);
+ });

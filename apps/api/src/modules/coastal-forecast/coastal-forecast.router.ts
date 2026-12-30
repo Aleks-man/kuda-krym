@@ -1,7 +1,7 @@
 import { findBestDays } from "./best-days.js";
 import {
   coastalForecastSchema,
-  bestDaysQuerySchema,
+  bestDaysQueryParamsSchema,
   bestDaysResponseSchema,
 } from "@kuda-krym/contracts";
 import { Router } from "express";
@@ -23,7 +23,7 @@ export function createCoastalForecastRouter(
 
   router.get("/:slug/best-days", async (request, response) => {
     const params = paramsSchema.safeParse(request.params);
-    const query = bestDaysQuerySchema.safeParse(request.query);
+    const query = bestDaysQueryParamsSchema.safeParse(request.query);
     if (!params.success || !query.success)
       throw new HttpError({
         status: 400,

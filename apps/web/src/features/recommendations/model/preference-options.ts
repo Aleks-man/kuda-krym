@@ -24,6 +24,8 @@ export const travelTimeOptions = [
   { value: "180", label: "До 3 часов" },
 ] as const;
 
+export const timePreferenceLabel = "Время у моря";
+
 export const timeOptions = [
   { value: "morning", label: "Утро", detail: "08:00–13:00", endHour: 13 },
   { value: "day", label: "День", detail: "12:00–17:00", endHour: 17 },

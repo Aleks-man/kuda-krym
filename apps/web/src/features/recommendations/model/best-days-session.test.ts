@@ -112,3 +112,22 @@ describe("best days session", () => {
     }
   });
 });
+
+it("does not reuse a best-days response for changed personal conditions", () => {
+  const value = session();
+  const conditions = {minWaveHeightMeters: 0.5, maxWaveHeightMeters: 1};
+  const stored = {...value, query: {...value.query, ...conditions}, result: {...value.result, query: {...value.result.query, ...conditions}}};
+  expect(parseBestDaysSession(JSON.stringify(stored), now)?.result).not.toBeNull();
+  stored.result.query.maxWaveHeightMeters = 1.2;
+  const parsed = parseBestDaysSession(JSON.stringify(stored), now);
+  expect(parsed?.query).toMatchObject(conditions);
+  expect(parsed?.result).toBeNull();
+});
+
+it("restores ordinary results with custom inputs paused", () => {
+ const value = {...session(),query:{...query,minWaveHeightMeters:2},conditionsEnabled:false};
+ const parsed = parseBestDaysSession(JSON.stringify(value),now)!;
+ expect(parsed.query.minWaveHeightMeters).toBe(2);
+ expect(parsed.conditionsEnabled).toBe(false);
+ expect(parsed.result).not.toBeNull();
+});

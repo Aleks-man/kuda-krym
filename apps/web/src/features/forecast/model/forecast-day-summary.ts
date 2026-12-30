@@ -26,6 +26,8 @@ export function summarizeForecastDays(
     const temperatures = dayHours.map(hour => hour.weather.temperatureCelsius);
     // Use unsampled upcoming hours for the icon, including precipitation between displayed hours.
     const upcoming = dayHours.filter(hour => hour.time >= day.hours[0]!.time);
+    const waveHeights = (upcoming.length ? upcoming : dayHours).flatMap(hour =>
+      hour.marine?.waveHeightMeters == null ? [] : [hour.marine.waveHeightMeters]);
     const representative = [...(upcoming.length ? upcoming : dayHours)].sort((a, b) => {
       const aPriority = precipitationPriority[getForecastWeatherPresentation(a).variant] ?? 0;
       const bPriority = precipitationPriority[getForecastWeatherPresentation(b).variant] ?? 0;
@@ -34,6 +36,7 @@ export function summarizeForecastDays(
     const date = new Date(day.dateKey + "T12:00:00Z");
     return {
       ...day,
+      maximumWaveHeightMeters: waveHeights.length ? Math.max(...waveHeights) : null,
       heading: day.label.startsWith("Сегодня") ? "Сегодня" : day.label.startsWith("Завтра") ? "Завтра"
         : new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" }).format(date),
       caption: new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" }).format(date),

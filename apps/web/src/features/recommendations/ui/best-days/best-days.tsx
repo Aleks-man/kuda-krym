@@ -1,7 +1,16 @@
 "use client";
 
+import { getActiveSeaConditions } from "../../model/sea-condition-mode";
+import { TimeFields } from "../time-fields/time-fields";
+import { SearchIntro } from "../search-intro/search-intro";
+import { PriorityFields } from "../priority-fields/priority-fields";
+import { WaveWarning } from "@/features/forecast/ui/wave-warning/wave-warning";
+import { SeaConditionsFields } from "../sea-conditions/sea-conditions";
+import { describeSeaConditionExclusions } from "../../model/sea-condition-labels";
+
 import {
   apiErrorSchema,
+  hasSeaConditions,
   bestDaysResponseSchema,
   coastalLocationListResponseSchema,
   type BestDaysQuery,
@@ -23,8 +32,7 @@ import {
   readBestDaysSession,
   saveBestDaysSession,
 } from "../../model/best-days-session";
-import { priorityOptions, timeOptions } from "../../model/preference-options";
-import { PreferenceChoice } from "../preference-choice/preference-choice";
+import { priorityOptions, timePreferenceLabel } from "../../model/preference-options";
 import formStyles from "../recommendation-preferences/recommendation-preferences.module.css";
 import scoreStyles from "../recommendation-results/recommendation-results.module.css";
 import styles from "./best-days.module.css";
@@ -41,8 +49,8 @@ const timeLabel = (time: string) =>
     minute: "2-digit",
     timeZone: "Europe/Moscow",
   }).format(new Date(time));
-const number = (value: number, digits = 0) =>
-  new Intl.NumberFormat("ru-RU", { maximumFractionDigits: digits }).format(
+const number = (value: number | null, digits = 0) =>
+  value === null ? "—" : new Intl.NumberFormat("ru-RU", { maximumFractionDigits: digits }).format(
     value,
   );
 
@@ -65,6 +73,8 @@ export function BestDays({ active }: { active: boolean }) {
   const [query, setQuery] = useState<BestDaysQuery>(
     restored?.query ?? { priority: "calm_sea", time: "all_day" },
   );
+  const [conditionsEnabled, setConditionsEnabled] = useState(restored?.conditionsEnabled ?? hasSeaConditions(restored?.query ?? {}));
+  const activeConditions = getActiveSeaConditions(query, conditionsEnabled);
   const [result, setResult] = useState<BestDaysResponse | null>(
     restored?.result ?? null,
   );
@@ -72,8 +82,8 @@ export function BestDays({ active }: { active: boolean }) {
     restored?.resultSavedAt ?? null,
   );
   useEffect(() => {
-    saveBestDaysSession({ place, query, result, resultSavedAt });
-  }, [place, query, result, resultSavedAt]);
+    saveBestDaysSession({ place, query, conditionsEnabled, result, resultSavedAt });
+  }, [place, query, conditionsEnabled, result, resultSavedAt]);
   const [error, setError] = useState<string | null>(null);
   const [locationsError, setLocationsError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -123,7 +133,12 @@ export function BestDays({ active }: { active: boolean }) {
     setError(null);
     setResult(null);
     try {
-      const params = new URLSearchParams({ place, ...query });
+      const params = new URLSearchParams([
+        ["place", place],
+        ...Object.entries({ priority: query.priority, time: query.time, ...activeConditions })
+          .filter(([, value]) => value !== undefined)
+          .map(([key, value]) => [key, String(value)]),
+      ]);
       const body = await readResponse(
         await fetch("/api/best-days?" + params, { signal: controller.signal }),
       );
@@ -140,16 +155,12 @@ export function BestDays({ active }: { active: boolean }) {
       if (!controller.signal.aborted) setLoading(false);
     }
   }
+  const emptyExplanation = result
+    ? describeSeaConditionExclusions(result.conditionExclusions, result.query)
+    : null;
   return (
     <>
-      <div className={formStyles.intro}>
-        <p>Подбор дня</p>
-        <h2 id="best-days-title">Когда лучше поехать?</h2>
-        <span>
-          Выберите место и что для вас важнее. Сравним ближайшие семь дней по
-          погоде и состоянию моря.
-        </span>
-      </div>
+      <SearchIntro mode="when" />
       <form className={formStyles.form} aria-busy={loading} onSubmit={submit}>
         {locations.length ? (
           <LocationSearchField
@@ -210,54 +221,38 @@ export function BestDays({ active }: { active: boolean }) {
         <p className={styles.rangeNote}>
           Ближайшие 7 дней · дату выбирать не нужно
         </p>
-        <fieldset className={formStyles.fieldset}>
-          <legend>Время отдыха</legend>
-          <div className={formStyles.fourColumns}>
-            {timeOptions.map((option) => (
-              <PreferenceChoice
-                key={option.value}
-                name="day-time"
-                value={option.value}
-                label={option.label}
-                detail={option.detail}
-                checked={query.time === option.value}
-                onChange={() => {
-                  clearResult();
-                  setQuery((previous) => ({ ...previous, time: option.value }));
-                }}
-              />
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className={formStyles.fieldset}>
-          <legend>Что важнее</legend>
-          <div className={formStyles.threeColumns}>
-            {priorityOptions.map((option) => (
-              <PreferenceChoice
-                key={option.value}
-                name="day-priority"
-                value={option.value}
-                label={option.label}
-                icon={option.icon}
-                checked={query.priority === option.value}
-                onChange={() => {
-                  clearResult();
-                  setQuery((previous) => ({
-                    ...previous,
-                    priority: option.value,
-                  }));
-                }}
-              />
-            ))}
-          </div>
-        </fieldset>
+        <TimeFields name="day-time" value={query.time} onChange={time => { clearResult(); setQuery(previous => ({ ...previous, time })); }} />
+        <PriorityFields
+          value={query.priority}
+          conditions={activeConditions}
+          name="day-priority"
+          onChange={(priority) => {
+            clearResult();
+            setQuery((previous) => ({ ...previous, priority }));
+          }}
+        />
+        <SeaConditionsFields
+          enabled={conditionsEnabled}
+          onEnabledChange={enabled => { clearResult(); setConditionsEnabled(enabled); }}
+          value={query}
+          disabled={loading}
+          onChange={(conditions) => {
+            clearResult();
+            setQuery((previous) => ({
+              priority: previous.priority,
+              time: previous.time,
+              ...conditions,
+            }));
+          }}
+        />
         <div className={formStyles.footer}>
           <button type="submit" disabled={loading || !place}>
             {loading ? "Сравниваем дни…" : "Найти подходящие дни"}
           </button>
           <p>
-            Найдём минимум 2 часа подряд с комфортными условиями в выбранное
-            время суток.
+            {hasSeaConditions(activeConditions)
+              ? "Найдём минимум 2 часа подряд с заданными параметрами в выбранное время суток. Пустые поля не ограничивают поиск."
+              : "Найдём минимум 2 часа подряд с комфортными условиями в выбранное время суток."}
           </p>
         </div>
         {error ? (
@@ -275,14 +270,18 @@ export function BestDays({ active }: { active: boolean }) {
         >
           <header>
             <p>Результат подбора</p>
-            <h3 id="best-days-results-title">Лучшие дни для поездки</h3>
+            <h3 id="best-days-results-title">
+              {hasSeaConditions(result.query)
+                ? "Дни по вашим условиям"
+                : "Лучшие дни для поездки"}
+            </h3>
             <span>
               {result.location.name} ·{" "}
-              {
-                priorityOptions.find(
-                  (option) => option.value === result.query.priority,
-                )?.label
-              }
+              {hasSeaConditions(result.query)
+                ? "По вашим условиям"
+                : priorityOptions.find(
+                    (option) => option.value === result.query.priority,
+                  )?.label}
             </span>
           </header>
           <p className={styles.freshness}>
@@ -318,18 +317,21 @@ export function BestDays({ active }: { active: boolean }) {
                 </AnimatedDetails>
               ) : null}
               <p className={styles.note}>
-                Оценка относится к указанному промежутку отдыха. Ветер и волна —
-                максимальные за этот промежуток. Прогноз на дальние даты может
-                измениться.
+                {hasSeaConditions(result.query)
+                  ? "Условия проверены для указанного промежутка отдыха."
+                  : "Оценка относится к указанному промежутку отдыха."}{" "}
+                Ветер и волна — максимальные за этот промежуток. Прогноз на
+                дальние даты может измениться.
               </p>
             </>
           ) : (
             <div className={styles.empty}>
               <p role="status">
-                В ближайшие семь дней не найдено двух часов подряд с комфортными
-                условиями и достаточно полными данными о погоде и море.
-                Попробуйте другое время или место.
+                {hasSeaConditions(result.query)
+                  ? "По вашим условиям вариантов не найдено: в ближайшие семь дней нет двух часов подряд, соответствующих параметрам и требованиям к полноте прогноза. Попробуйте изменить ограничения, время или место."
+                  : "В ближайшие семь дней не найдено двух часов подряд с комфортными условиями и достаточно полными данными о погоде и море. Попробуйте другое время или место."}
               </p>
+              {emptyExplanation ? <p>{emptyExplanation}</p> : null}
               <Link
                 className={styles.forecast}
                 href={
@@ -360,8 +362,10 @@ function DayRows({
     <div className={styles.rows}>
       <div className={styles.head} aria-hidden="true">
         <span>Дата</span>
-        <span>Время отдыха</span>
-        <span>Оценка</span>
+        <span>{timePreferenceLabel}</span>
+        <span>
+          {hasSeaConditions(result.query) ? "Соответствие" : "Оценка"}
+        </span>
         <span>Воздух / вода</span>
         <span>Волна</span>
         <span>Ветер</span>
@@ -379,27 +383,34 @@ function DayRows({
             </span>
           </div>
           <div className={styles.time}>
-            <span className={styles.mobileLabel}>Время отдыха</span>
+            <span className={styles.mobileLabel}>{timePreferenceLabel}</span>
             <strong>
               {timeLabel(day.startsAt)}–{timeLabel(day.endsAt)}
             </strong>
           </div>
           <div className={styles.assessment}>
-            <div
-              className={scoreStyles.score}
-              style={{ "--score": day.score } as CSSProperties}
-              aria-label={"Общая оценка условий: " + day.score + " из 100"}
-            >
-              <strong>{day.score}</strong>
-              <small>из 100</small>
-            </div>
+            {!hasSeaConditions(result.query) ? (
+              <div
+                className={scoreStyles.score}
+                style={{ "--score": day.score } as CSSProperties}
+                aria-label={"Общая оценка условий: " + day.score + " из 100"}
+              >
+                <strong>{day.score}</strong>
+                <small>из 100</small>
+              </div>
+            ) : null}
             <div className={styles.status}>
               <span>
-                {day.limitation
-                  ? "Ограничение: " + day.limitation.toLocaleLowerCase("ru")
-                  : "Условия подходят"}
+                {hasSeaConditions(result.query)
+                  ? "Соответствует вашим условиям"
+                  : day.limitation
+                    ? "Ограничение: " + day.limitation.toLocaleLowerCase("ru")
+                    : "Условия подходят"}
               </span>
-              <small>Уверенность: {day.confidencePercent}%</small>
+              <WaveWarning height={day.conditions.waveHeightMeters} />
+              {!hasSeaConditions(result.query) ? (
+                <small>Уверенность: {day.confidencePercent}%</small>
+              ) : null}
             </div>
           </div>
           <div className={styles.metric}>

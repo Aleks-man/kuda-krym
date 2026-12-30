@@ -112,3 +112,21 @@ describe("recommendation session", () => {
     expect(session?.draft.origin).toBeNull();
   });
 });
+
+it("preserves limits but drops results calculated with different limits", () => {
+  const conditions = {minWaterTemperatureCelsius: 24, minWaveHeightMeters: 0.2, maxWaveHeightMeters: 0.6, maxWindSpeedMetersPerSecond: 6};
+  const value = {...stored, draft: {...stored.draft, conditions}, result: {...recommendationResponseFixture, context: {...recommendationResponseFixture.context, conditions}}};
+  expect(parseRecommendationSession(JSON.stringify(value), now)?.result).not.toBeNull();
+  value.result.context.conditions = {...conditions, minWaterTemperatureCelsius: 25};
+  const parsed = parseRecommendationSession(JSON.stringify(value), now);
+  expect(parsed?.draft.conditions).toEqual(conditions);
+  expect(parsed?.result).toBeNull();
+});
+
+it("restores paused inputs while keeping ordinary search results", () => {
+ const value = {...stored,draft:{...stored.draft,conditions:{minWaveHeightMeters:2},conditionsEnabled:false}};
+ const parsed = parseRecommendationSession(JSON.stringify(value),now)!;
+ expect(parsed.draft.conditions).toEqual({minWaveHeightMeters:2});
+ expect(parsed.draft.conditionsEnabled).toBe(false);
+ expect(parsed.result).not.toBeNull();
+});

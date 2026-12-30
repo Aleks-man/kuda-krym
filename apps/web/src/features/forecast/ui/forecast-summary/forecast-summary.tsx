@@ -1,3 +1,4 @@
+import { WaveWarning } from "../wave-warning/wave-warning";
 import type {
   CurrentWeather,
   DailyTemperature,
@@ -80,6 +81,7 @@ export function ForecastSummary({
 
       <ForecastFreshnessNotice freshness={freshness} />
       {showMarine && freshness.sources.marine === null ? <MarineUnavailableNotice /> : null}
+      {showMarine ? <WaveWarning height={current.marine.waveHeightMeters} /> : null}
 
       <p className={styles.updated}>
         Обновлено{" "}

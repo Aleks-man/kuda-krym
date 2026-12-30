@@ -99,7 +99,7 @@ function createMarineResponse(url) {
     hourly: {
       time,
       sea_surface_temperature: values(time, 24.5),
-      wave_height: values(time, 0.3),
+      wave_height: values(time, process.env.E2E_STRONG_WAVES === "1" ? 5 : 0.3),
       wave_direction: values(time, 210),
       wave_period: values(time, 4.2),
     },

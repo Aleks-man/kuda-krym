@@ -1,4 +1,6 @@
+import { getActiveSeaConditions } from "./sea-condition-mode";
 import {
+  seaConditionsSchema, sameSeaConditions, hasSeaConditions, type SeaConditions,
   recommendationDateSchema, recommendationOriginSchema, recommendationPrioritySchema,
   recommendationResponseSchema, recommendationTimeSchema, type RecommendationResponse,
 } from "@kuda-krym/contracts";
@@ -10,6 +12,8 @@ import type { RecommendationTime } from "./recommendation-time-availability";
 export const recommendationSessionKey = "kuda-krym:recommendations:v1";
 export const recommendationResultLifetime = 30 * 60 * 1000;
 export type RecommendationDraft = {
+  conditions?: SeaConditions;
+  conditionsEnabled?: boolean;
   originQuery: string;
   origin: DepartureLocationOption | null;
   date: RelativeRecommendationDate;
@@ -33,6 +37,8 @@ export function parseRecommendationSession(raw: string | null, now = new Date())
     const draft = value.draft;
     if (typeof draft.originQuery !== "string" || draft.originQuery.length > 200 ||
         !travelTimeOptions.some(option => option.value === draft.maxTravelMinutes)) return null;
+    if (draft.conditionsEnabled !== undefined && typeof draft.conditionsEnabled !== "boolean") return null;
+    const conditions = seaConditionsSchema.parse(draft.conditions ?? {});
     const time = recommendationTimeSchema.parse(draft.time);
     const priority = recommendationPrioritySchema.parse(draft.priority);
     let origin: DepartureLocationOption | null = null;
@@ -45,10 +51,10 @@ export function parseRecommendationSession(raw: string | null, now = new Date())
     const date = getRecommendationDateOptions(now).find(option => resolveRecommendationDate(option.value, now) === calendarDate)?.value ?? "today";
     const response = recommendationResponseSchema.safeParse(value.result);
     const savedAt = value.resultSavedAt;
-    const result = response.success && Number.isFinite(savedAt) && savedAt <= now.getTime() &&
+    const result = response.success && sameSeaConditions(getActiveSeaConditions(conditions, draft.conditionsEnabled), response.data.context.conditions ?? {}) && Number.isFinite(savedAt) && savedAt <= now.getTime() &&
       now.getTime() - savedAt < recommendationResultLifetime && response.data.context.date >= resolveRecommendationDate("today", now)
       ? response.data : null;
-    return { draft: { originQuery: draft.originQuery, origin, date, time, priority, maxTravelMinutes: draft.maxTravelMinutes }, calendarDate, result, resultSavedAt: result ? savedAt : null };
+    return { draft: { ...(draft.conditionsEnabled !== undefined ? { conditionsEnabled: draft.conditionsEnabled } : {}), ...(hasSeaConditions(conditions) ? { conditions } : {}), originQuery: draft.originQuery, origin, date, time, priority, maxTravelMinutes: draft.maxTravelMinutes }, calendarDate, result, resultSavedAt: result ? savedAt : null };
   } catch { return null; }
 }
 

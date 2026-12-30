@@ -1,3 +1,6 @@
+import { WaveWarning } from "@/features/forecast/ui/wave-warning/wave-warning";
+import { hasDangerousWaves } from "@/features/forecast/model/wave-warning";
+import { describeSeaConditionExclusions } from "../../model/sea-condition-labels";
 import { AnimatedDetails } from "@/shared/ui/animated-details/animated-details";
 import type { RecommendationResponse } from "@kuda-krym/contracts";
 import Image from "next/image";
@@ -27,11 +30,13 @@ const weakConditionLabels = {
 
 export function RecommendationResults({ result, ref }: RecommendationResultsProps) {
   if (result.data.length === 0) {
+    const explanation = describeSeaConditionExclusions(result.meta.conditionExclusions, result.context.conditions);
     return (
       <section ref={ref} className={styles.empty} role="status">
         {result.meta.timedOut
           ? "Не успели завершить проверку пляжей. Попробуйте повторить подбор."
-          : "Для этих условий подходящих пляжей пока нет. Попробуйте изменить параметры."}
+          : result.context.conditions ? "По вашим условиям вариантов не найдено. Попробуйте изменить параметры." : "Для этих условий подходящих пляжей пока нет. Попробуйте изменить параметры."}
+        {explanation ? <p>{explanation}</p> : null}
       </section>
     );
   }
@@ -48,7 +53,7 @@ export function RecommendationResults({ result, ref }: RecommendationResultsProp
     >
       <header>
         <p>Результат подбора</p>
-        <h3 id="recommendation-results-title">Куда лучше поехать к морю</h3>
+        <h3 id="recommendation-results-title">{result.context.conditions ? "Варианты по вашим условиям" : "Куда лучше поехать к морю"}</h3>
         {result.meta.timedOut ? (
           <p role="status">Не успели проверить все пляжи. Показаны варианты, для которых проверены дорога, погода и море. Можно повторить подбор.</p>
         ) : (
@@ -74,25 +79,27 @@ export function RecommendationResults({ result, ref }: RecommendationResultsProp
             </div>
             <div className={styles.cardHeader}>
               <span className={styles.position}>Вариант № {item.position}</span>
-              <div
+              {!result.context.conditions ? <div
                 aria-label={`Общая оценка условий: ${item.score} из 100`}
                 className={styles.score}
                 style={{ "--score": item.score } as CSSProperties}
               >
                 <strong>{item.score}</strong>
                 <small>из 100</small>
-              </div>
+              </div> : null}
             </div>
             <h4>{item.beach.coastalLocation?.name ?? item.beach.name}</h4>
             <p>{item.beach.name}</p>
+            {result.context.conditions ? <p className={styles.suitable}>Соответствует вашим условиям</p> : null}
             <RecommendationTravel travel={item.travel} />
-            <RecommendationFreshness item={item} />
+            <RecommendationFreshness item={item} showConfidence={!result.context.conditions} />
             <dl>
               <div><dt>Море</dt><dd>{formatMeasurement(item.conditions.seaSurfaceTemperatureCelsius, "°C")}</dd></div>
               <div><dt>Волна</dt><dd>{formatMeasurement(item.conditions.waveHeightMeters, "м", 1)}</dd></div>
               <div><dt>Воздух</dt><dd>{formatMeasurement(item.conditions.airTemperatureCelsius, "°C")}</dd></div>
               <div><dt>Ветер</dt><dd>{formatMeasurement(item.conditions.windSpeedMetersPerSecond, "м/с", 1)}</dd></div>
             </dl>
+            <WaveWarning height={item.conditions.maximumWaveHeightMeters ?? item.conditions.waveHeightMeters} />
             <Link
               aria-label={`Открыть ${item.beach.coastalLocation ? `прогноз для ${item.beach.coastalLocation.name}` : `пляж ${item.beach.name}`}`}
               className={styles.cardLink}
@@ -108,7 +115,7 @@ export function RecommendationResults({ result, ref }: RecommendationResultsProp
         <AnimatedDetails className={styles.alternatives} summary={<>Показать остальные варианты<span>{alternatives.length}</span></>}>
           <ol>
             {alternatives.map((item) => {
-              const weakConditions = getWeakConditions(item);
+              const weakConditions = result.context.conditions ? [] : getWeakConditions(item);
               const locationName =
                 item.beach.coastalLocation?.name ?? item.beach.name;
 
@@ -135,21 +142,22 @@ export function RecommendationResults({ result, ref }: RecommendationResultsProp
                           </small>
                         ))
                       ) : (
-                        <small className={styles.suitable}>Условия подходят</small>
+                        <small className={styles.suitable}>{result.context.conditions ? "Соответствует вашим условиям" : "Условия подходят"}</small>
                       )}
                     </span>
-                    <strong
+                    {!result.context.conditions ? <strong
                       aria-label={`Общая оценка условий: ${item.score} из 100`}
                       className={styles.alternativeScore}
                       style={{ "--score": item.score } as CSSProperties}
                     >
                       {item.score}
-                    </strong>
+                    </strong> : <span aria-hidden="true" />}
                     <span aria-hidden="true" className={styles.alternativeArrow}>
                       →
                     </span>
                   </Link>
-                  <AlternativeFreshness item={item} />
+                  <WaveWarning height={item.conditions.maximumWaveHeightMeters ?? item.conditions.waveHeightMeters} />
+                  <AlternativeFreshness item={item} showConfidence={!result.context.conditions} />
                 </li>
               );
             })}
@@ -168,12 +176,13 @@ function getRecommendationHref(item: RecommendationItem, date: string) {
 }
 
 function getWeakConditions(item: RecommendationItem) {
+  if (hasDangerousWaves(item.conditions.maximumWaveHeightMeters ?? item.conditions.waveHeightMeters)) return ["Опасное волнение"];
   return item.components
     .filter((component) => component.score !== null && component.score < 60)
     .map((component) => weakConditionLabels[component.name]);
 }
 
-function RecommendationFreshness({ item }: { item: RecommendationItem }) {
+function RecommendationFreshness({ item, showConfidence = true }: { item: RecommendationItem; showConfidence?: boolean }) {
   const freshness = item.freshness;
   if (!freshness) {
     return <span className={styles.freshness}>Время обновления прогноза неизвестно.</span>;
@@ -183,7 +192,7 @@ function RecommendationFreshness({ item }: { item: RecommendationItem }) {
       {freshness.status === "STALE" ? (
         <span className={styles.stale}>Прогноз устарел — уверенность снижена. Проверьте обновления перед поездкой.</span>
       ) : null}
-      <span>Уверенность оценки: {item.confidencePercent}%</span>
+      {showConfidence ? <span>Уверенность оценки: {item.confidencePercent}%</span> : null}
       <span>
         Погода обновлена:{" "}
         <time dateTime={freshness.sources.weather.generatedAt}>
@@ -209,7 +218,7 @@ function AlternativeParameter({ item, priority }: {
   const c = item.conditions;
   const measure = (label: string, value: number | null, unit: string, digits = 0) =>
     value === null ? `${label}: нет данных` : `${label} ${formatMeasurement(value, unit, digits)}`;
-  const text = priority === "WARM_WATER"
+  const text = priority === "CUSTOM" ? [measure("Вода", c.seaSurfaceTemperatureCelsius, "°C"), measure("Волны", c.waveHeightMeters, "м", 1), measure("Ветер", c.windSpeedMetersPerSecond, "м/с", 1)].join(" · ") : priority === "WARM_WATER"
     ? measure("Вода", c.seaSurfaceTemperatureCelsius, "°C")
     : priority === "CALM_SEA"
       ? measure("Волны", c.waveHeightMeters, "м", 1)
@@ -228,7 +237,7 @@ function AlternativeParameter({ item, priority }: {
   );
 }
 
-function AlternativeFreshness({ item }: { item: RecommendationItem }) {
+function AlternativeFreshness({ item, showConfidence = true }: { item: RecommendationItem; showConfidence?: boolean }) {
   const freshness = item.freshness;
   if (!freshness) return <p className={styles.alternativeNotice}>Свежесть данных неизвестна</p>;
   if (freshness.status === "FRESH") return null;
@@ -240,7 +249,7 @@ function AlternativeFreshness({ item }: { item: RecommendationItem }) {
 
   return (
     <AnimatedDetails className={styles.alternativeNotice} summary={label}>
-      <RecommendationFreshness item={item} />
+      <RecommendationFreshness item={item} showConfidence={showConfidence} />
     </AnimatedDetails>
   );
 }

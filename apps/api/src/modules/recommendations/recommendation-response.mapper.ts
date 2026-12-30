@@ -46,8 +46,10 @@ export function mapRecommendationResponse(
       visitWindow: calculation.context.visitWindow,
       priority: calculation.context.priority,
       maxTravelMinutes: calculation.context.maxTravelMinutes,
+      ...(calculation.context.conditions ? { conditions: calculation.context.conditions } : {}),
     },
     meta: {
+      ...(calculation.context.conditions ? {conditionExclusions: [...new Set(calculation.failures.flatMap(failure => failure.code === "CUSTOM_CONDITIONS_NOT_MET" ? failure.conditions : []))]} : {}),
       ...(calculation.meta.timedOut ? { timedOut: true } : {}),
       candidateCount: calculation.meta.candidateCount,
       recommendationCount: calculation.meta.recommendationCount,

@@ -19,6 +19,7 @@ See docs/web-performance.md for image delivery and tablet regression coverage.
 - submitting recommendation preferences and rendering a validated result;
 - comparing selected beaches and opening their detail pages;
 - selecting the best dates for one coastal location, retaining both search forms and opening the matching forecast date;
+- setting and resetting personal water, wave and wind limits in both searches, checking their validation, persistence and mobile accessibility;
 - detecting WCAG A/AA violations on key public pages;
 - skipping repeated navigation with the keyboard and identifying the current section.
 
@@ -65,3 +66,13 @@ Remove-Item Env:E2E_MARINE_UNAVAILABLE
 Run modes sequentially: each starts its own fixture/API/web servers. Keep both
 flags unset for the normal suite. Real upstream availability is checked separately
 by `npm run validate:weather`, not by these deterministic scenarios.
+
+Custom sea-condition warnings can be checked with a five-metre wave fixture:
+
+```powershell
+$env:E2E_STRONG_WAVES="1"
+npm exec -- playwright test sea-conditions.spec.ts --grep "five-metre" --workers=1
+Remove-Item Env:E2E_STRONG_WAVES
+```
+
+Run the normal personal-condition scenarios with this flag unset.
