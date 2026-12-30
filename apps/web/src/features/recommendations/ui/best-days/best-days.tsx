@@ -16,7 +16,7 @@ import {
   type CSSProperties,
   type FormEvent,
 } from "react";
-import { SelectField } from "@/shared/ui/select-field/select-field";
+import { LocationSearchField } from "@/shared/ui/location-search-field/location-search-field";
 import { AnimatedDetails } from "@/shared/ui/animated-details/animated-details";
 import { formatForecastUpdatedAt } from "@/features/forecast/model/forecast-view";
 import {
@@ -61,6 +61,7 @@ export function BestDays({ active }: { active: boolean }) {
   const [restored] = useState(readBestDaysSession);
   const [locations, setLocations] = useState<CoastalLocation[]>([]);
   const [place, setPlace] = useState(restored?.place ?? "");
+  const [locationQuery, setLocationQuery] = useState<string | null>(null);
   const [query, setQuery] = useState<BestDaysQuery>(
     restored?.query ?? { priority: "calm_sea", time: "all_day" },
   );
@@ -151,20 +152,38 @@ export function BestDays({ active }: { active: boolean }) {
       </div>
       <form className={formStyles.form} aria-busy={loading} onSubmit={submit}>
         {locations.length ? (
-          <SelectField
+          <LocationSearchField
             label="Куда хотите поехать"
+            placeholder="Выберите город или посёлок"
             name="destination"
-            value={place}
-            options={[
-              { value: "", label: "Выберите место" },
-              ...locations.map((location) => ({
-                value: location.slug,
-                label: location.name,
-              })),
-            ]}
-            onChange={(value) => {
+            query={
+              locationQuery ??
+              locations.find((location) => location.slug === place)?.name ??
+              ""
+            }
+            selectedValue={place}
+            options={locations
+              .filter((location) =>
+                location.name
+                  .toLocaleLowerCase("ru")
+                  .replaceAll("ё", "е")
+                  .includes(
+                    (locationQuery ?? "")
+                      .trim()
+                      .toLocaleLowerCase("ru")
+                      .replaceAll("ё", "е"),
+                  ),
+              )
+              .map((location) => ({ id: location.slug, label: location.name }))}
+            onQueryChange={(value) => {
               clearResult();
-              setPlace(value);
+              setPlace("");
+              setLocationQuery(value);
+            }}
+            onSelect={(option) => {
+              clearResult();
+              setPlace(option.id);
+              setLocationQuery(null);
             }}
           />
         ) : (
@@ -236,7 +255,10 @@ export function BestDays({ active }: { active: boolean }) {
           <button type="submit" disabled={loading || !place}>
             {loading ? "Сравниваем дни…" : "Найти подходящие дни"}
           </button>
-          <p>Подберём несколько хороших часов подряд в выбранное время.</p>
+          <p>
+            Найдём минимум 2 часа подряд с комфортными условиями в выбранное
+            время суток.
+          </p>
         </div>
         {error ? (
           <div className={formStyles.error} role="alert">
