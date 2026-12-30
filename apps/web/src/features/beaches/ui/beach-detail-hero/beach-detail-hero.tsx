@@ -23,7 +23,7 @@ export function BeachDetailHero({ beach, fromRecommendations }: BeachDetailHeroP
         <p className={styles.locality}>{beach.locality ?? labels.region}</p>
         <p className={styles.description}>
           {beach.description ??
-            "Информация об этом месте дополняется. Уже сейчас доступен прогноз погоды и состояния моря."}
+            "Информация о пляже и его инфраструктуре дополняется. Уже сейчас доступен прогноз погоды и состояния моря."}
         </p>
       </div>
       <figure className={styles.visual}>
