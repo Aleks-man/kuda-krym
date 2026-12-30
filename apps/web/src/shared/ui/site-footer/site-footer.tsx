@@ -33,12 +33,12 @@ export function SiteFooter() {
             <span>manuylov_aleks@icloud.com</span>
           </a>
           <a
-            href="https://t.me/Aleks_Manuilov"
+            href="https://t.me/Manuylov_Aleks"
             rel="noreferrer"
             target="_blank"
           >
             <TelegramIcon />
-            <span>@Aleks_Manuilov</span>
+            <span>@Manuylov_Aleks</span>
           </a>
         </address>
 
