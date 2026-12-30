@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { getCoastalLocations } from "../../api/get-coastal-locations";
 import { CoastalForecastFinder } from "./coastal-forecast-finder";
 import styles from "@/features/recommendations/ui/recommendation-preferences/recommendation-preferences.module.css";
-import fieldStyles from "@/features/departure-locations/ui/departure-location-field/departure-location-field.module.css";
+import fieldStyles from "@/shared/ui/location-search-field/location-search-field.module.css";
 import homeStyles from "@/app/page.module.css";
 import sectionStyles from "./coastal-forecast-finder-section.module.css";
 

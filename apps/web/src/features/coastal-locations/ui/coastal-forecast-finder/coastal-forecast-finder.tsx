@@ -4,7 +4,7 @@ import type { CoastalLocation } from "@kuda-krym/contracts";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 
-import fieldStyles from "@/features/departure-locations/ui/departure-location-field/departure-location-field.module.css";
+import fieldStyles from "@/shared/ui/location-search-field/location-search-field.module.css";
 
 import { getForecastPlaceOptions, type ForecastPlaceOption } from "../../model/forecast-place-options";
 

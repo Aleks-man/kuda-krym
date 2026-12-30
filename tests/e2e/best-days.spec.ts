@@ -32,8 +32,28 @@ for (const width of [320, 428, 1000, 1280]) {
       });
       await panel
         .getByRole("combobox", { name: "Куда хотите поехать" })
-        .click();
-      await panel.getByRole("option", { name: "Ялта", exact: true }).click();
+        .fill("ял");
+      const destination = panel.getByRole("combobox", {
+        name: "Куда хотите поехать",
+      });
+      await expect(destination).toHaveAttribute(
+        "placeholder",
+        "Выберите город или посёлок",
+      );
+      await expect(panel.getByRole("option")).toHaveCount(1);
+      await destination.fill("несуществующий поселок");
+      await expect(panel.getByRole("listbox")).toContainText(
+        "Ничего не найдено",
+      );
+      await expect(
+        panel.getByRole("button", {
+          name: "Найти подходящие дни",
+          exact: true,
+        }),
+      ).toBeDisabled();
+      await destination.fill("ял");
+      await destination.press("Enter");
+      await expect(destination).toHaveValue("Ялта");
       const timeChoices = panel.getByRole("group", {
         name: "Время отдыха",
         exact: true,
@@ -101,7 +121,7 @@ for (const width of [320, 428, 1000, 1280]) {
         expect(axe.violations).toEqual([]);
       }
       await page.locator("#preferences").screenshot({
-        path: "test-results/best-days-time-cards-" + width + ".png",
+        path: "test-results/best-days-city-search-" + width + ".png",
         style:
           'header:has(nav[aria-label="Основная навигация"]) { visibility: hidden !important; }',
       });
@@ -112,7 +132,7 @@ for (const width of [320, 428, 1000, 1280]) {
       await when.click();
       await expect(
         panel.getByRole("combobox", { name: "Куда хотите поехать" }),
-      ).toContainText("Ялта");
+      ).toHaveValue("Ялта");
       await expect(results).toBeVisible();
       const date = body.data[0].date;
       await first.getByRole("link", { name: /Прогноз:/ }).click();
@@ -127,7 +147,7 @@ for (const width of [320, 428, 1000, 1280]) {
       await expect(results).toBeVisible();
       await expect(
         panel.getByRole("combobox", { name: "Куда хотите поехать" }),
-      ).toContainText("Ялта");
+      ).toHaveValue("Ялта");
       await page.reload();
       await expect(when).toHaveAttribute("aria-selected", "true");
       await expect(results).toBeVisible();
