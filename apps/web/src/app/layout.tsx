@@ -15,6 +15,8 @@ import { JsonLd } from "@/shared/seo/json-ld";
 import { createWebsiteStructuredData } from "@/shared/seo/structured-data";
 import { SkipLink } from "@/shared/ui/skip-link/skip-link";
 
+import { PageScrollbar } from "@/shared/ui/page-scrollbar/page-scrollbar";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -57,6 +59,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="ru">
       <body>
         <SkipLink />
+        <PageScrollbar />
         <JsonLd data={createWebsiteStructuredData(getSiteUrl())} />
         <SiteHeader />
         <div id="main-content" tabIndex={-1}>

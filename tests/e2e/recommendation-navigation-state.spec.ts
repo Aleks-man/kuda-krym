@@ -44,7 +44,7 @@ for (const beachOnly of [false, true]) {
     });
     await page.goto("/");
     await chooseTrip(page);
-    await page.getByRole("button", { name: "Подобрать пляж" }).click();
+    await page.getByRole("button", { name: "Подобрать место" }).click();
     const link = page.getByRole("link", { name: beachOnly ? "Открыть пляж Поповка" : "Открыть прогноз для Ялта", exact: true });
     await expect(link).toBeVisible();
     expect(await link.getAttribute("href")).toContain("date=" + selectedDate);
@@ -100,7 +100,7 @@ test("storage failure does not prevent submitting or returning to results", asyn
   });
   await page.goto("/");
   await chooseTrip(page);
-  await page.getByRole("button", { name: "Подобрать пляж" }).click();
+  await page.getByRole("button", { name: "Подобрать место" }).click();
   const link = page.getByRole("link", { name: "Открыть прогноз для Ялта", exact: true });
   await link.click();
   await expect(page).toHaveURL(/\/coast\/yalta/, { timeout: 20_000 });
@@ -119,7 +119,7 @@ test("expired results retain the form without an automatic request", async ({ pa
   });
   await page.goto("/");
   await chooseTrip(page);
-  await page.getByRole("button", { name: "Подобрать пляж" }).click();
+  await page.getByRole("button", { name: "Подобрать место" }).click();
   await expect(page.getByRole("heading", { name: "Куда лучше поехать к морю" })).toBeVisible();
   await page.evaluate(() => {
     const key = "kuda-krym:recommendations:v1";
@@ -157,7 +157,7 @@ test("opens the chosen alternative rather than the first result, on the trip dat
   });
   await page.goto("/");
   await chooseTrip(page);
-  await page.getByRole("button", { name: "Подобрать пляж" }).click();
+  await page.getByRole("button", { name: "Подобрать место" }).click();
   await page.getByText("Показать остальные варианты", { exact: false }).click();
   await page.locator('section[aria-labelledby="recommendation-results-title"]').getByRole("link").filter({ hasText: "Судак" }).click();
   await expect(page).toHaveURL(/\/coast\/sudak/, { timeout: 20_000 });

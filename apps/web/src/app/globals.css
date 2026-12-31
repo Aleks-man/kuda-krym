@@ -35,6 +35,8 @@ body {
     Arial, sans-serif;
   text-rendering: optimizeLegibility;
   cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 a {
@@ -53,6 +55,8 @@ a {
 
 :where(input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="url"], input[type="password"], input[type="number"], textarea, [contenteditable="true"]) {
   cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 :where(a, button, input, select, textarea):focus-visible {
@@ -90,4 +94,24 @@ a {
 
 @media (hover: none), (pointer: coarse), (max-width: 1024px) {
   :root { --panel-backdrop: none; }
+}
+
+/* Preserve native page scrolling; only shorten its visible track. */
+@supports selector(::-webkit-scrollbar-track) {
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    html::-webkit-scrollbar { width: 10px; }
+    html::-webkit-scrollbar-track {
+      margin-top: var(--page-scrollbar-top, 76px);
+      margin-bottom: var(--page-scrollbar-bottom, 0px);
+      background: transparent;
+    }
+    html::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 10px;
+      background: #527d75;
+      background-clip: padding-box;
+    }
+    html::-webkit-scrollbar-thumb:hover { background-color: #315e56; }
+    html::-webkit-scrollbar-button { display: none; }
+  }
 }
