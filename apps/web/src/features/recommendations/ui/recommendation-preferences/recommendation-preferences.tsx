@@ -1,4 +1,5 @@
 "use client";
+import { SearchSubmit } from "../search-submit/search-submit";
 import { getActiveSeaConditions } from "../../model/sea-condition-mode";
 import { TimeFields } from "../time-fields/time-fields";
 import { SearchIntro } from "../search-intro/search-intro";
@@ -35,7 +36,6 @@ import {
   type RecommendationDraft,
   type RecommendationSession,
 } from "../../model/recommendation-session";
-import { getPopularDepartureLocations } from "@/features/departure-locations/model/departure-location-option";
 import styles from "./recommendation-preferences.module.css";
 
 export function RecommendationPreferences() {
@@ -125,7 +125,7 @@ function RecommendationSearch({ client, initialMode }: { client: boolean; initia
 
 function RecommendationPreferencesForm({ restored, persist, active }: { restored: RecommendationSession | null; persist: boolean; active: boolean }) {
   const [draft, setDraft] = useState<RecommendationDraft>(() => restored?.draft ?? {
-    originQuery: "Симферополь", origin: getPopularDepartureLocations("Симферополь")[0] ?? null,
+    originQuery: "", origin: null,
     date: "today", time: "day", priority: "calm_sea", maxTravelMinutes: "60",
   });
   const [result, setResult] = useState<RecommendationResponse | null>(restored?.result ?? null);
@@ -180,6 +180,7 @@ function RecommendationPreferencesForm({ restored, persist, active }: { restored
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!draft.origin || isLoading) return;
     pendingRequest.current?.abort();
     const controller = new AbortController();
     pendingRequest.current = controller;
@@ -242,13 +243,13 @@ function RecommendationPreferencesForm({ restored, persist, active }: { restored
 
         <SeaConditionsFields enabled={conditionsEnabled} onEnabledChange={conditionsEnabled => updateDraft({ conditionsEnabled })} value={draft.conditions ?? {}} disabled={isLoading} onChange={conditions => updateDraft({ conditions })} />
         <div className={styles.footer}>
-          <button
-            aria-describedby={error ? "recommendation-error" : "recommendation-help"}
-            disabled={isLoading}
-            type="submit"
+          <SearchSubmit
+            loading={isLoading}
+            hint={!draft.origin ? "Выберите город или посёлок отправления из списка — тогда можно будет подобрать пляж." : undefined}
+            describedBy={error ? "recommendation-error" : "recommendation-help"}
           >
             {isLoading ? "Сравниваем условия…" : "Подобрать пляж"}
-          </button>
+          </SearchSubmit>
           <p id="recommendation-help">
             {hasSeaConditions(activeConditions) ? "Проверим заданные параметры в выбранный день и время. Пустые поля не ограничивают поиск." : "Подберём подходящие варианты с учётом прогноза погоды, состояния моря и ваших приоритетов."}
           </p>

@@ -68,3 +68,20 @@ describe("sea search conditions", () => {
     ).toBe(false);
   });
 });
+
+describe("off-season conditions", () => {
+  it("preserves negative and zero temperatures and an enabled dry-weather filter", () => {
+    for (const minAirTemperatureCelsius of [-20, -5, 0, 35])
+      expect(seaConditionsSchema.parse({ minAirTemperatureCelsius, dryWeather: true })).toEqual({ minAirTemperatureCelsius, dryWeather: true });
+    expect(bestDaysQueryParamsSchema.parse({ minAirTemperatureCelsius: "0", dryWeather: "true" })).toMatchObject({ minAirTemperatureCelsius: 0, dryWeather: true });
+  });
+  it.each([-21, 36, 0.5, NaN, Infinity])("rejects unsupported minimum air temperature %s", value => {
+    expect(seaConditionsSchema.safeParse({ minAirTemperatureCelsius: value }).success).toBe(false);
+  });
+  it.each([false, "true", "false", 1, 0, null])("does not coerce JSON dry-weather values %j", dryWeather => {
+    expect(seaConditionsSchema.safeParse({ dryWeather }).success).toBe(false);
+  });
+  it.each(["false", "", "1", ["true", "false"]])("rejects ambiguous URL flags %j", dryWeather => {
+    expect(bestDaysQueryParamsSchema.safeParse({ dryWeather }).success).toBe(false);
+  });
+});

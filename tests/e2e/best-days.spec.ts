@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+// Departure autocomplete is covered separately; keep day-selection tests independent of Photon.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/departure-locations?**", (route) =>
+    route.fulfill({ json: { data: [] } }),
+  );
+});
+
 for (const width of [320, 428, 1000, 1280]) {
   test(
     "compares real forecast dates and preserves both search modes at " +
@@ -52,6 +59,14 @@ for (const width of [320, 428, 1000, 1280]) {
           exact: true,
         }),
       ).toBeDisabled();
+      const submit = panel.getByRole("button", { name: "Найти подходящие дни", exact: true });
+      await expect(submit).toHaveCSS("cursor", "default");
+      await submit.focus();
+      await expect(panel.getByRole("tooltip")).toHaveText("Выберите город или посёлок из списка — тогда можно будет подобрать дни.");
+      await submit.press("Enter");
+      expect(searchRequests).toBe(0);
+      await submit.press("Escape");
+      await expect(panel.getByRole("tooltip")).toBeHidden();
       await destination.fill("ял");
       await destination.press("Enter");
       await expect(destination).toHaveValue("Ялта");

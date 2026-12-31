@@ -1,6 +1,6 @@
 import {
   recommendationRequestSchema,
-  seaConditionKeys,
+  seaConditionMeasurementKeys,
   type RecommendationRequest,
 } from "@kuda-krym/contracts";
 import {
@@ -15,10 +15,15 @@ export function createRecommendationRequest(
   const relativeDate = formData.get("date");
 
   return recommendationRequestSchema.parse({
-    ...Object.fromEntries(seaConditionKeys.flatMap(key => {
-      const value = formData.get(key);
-      return typeof value === "string" && value !== "" ? [[key, Number(value)]] : [];
-    })),
+    ...(formData.get("dryWeather") === "true" ? { dryWeather: true } : {}),
+    ...Object.fromEntries(
+      seaConditionMeasurementKeys.flatMap((key) => {
+        const value = formData.get(key);
+        return typeof value === "string" && value !== ""
+          ? [[key, Number(value)]]
+          : [];
+      }),
+    ),
     origin: parseRecommendationOrigin(formData.get("origin")),
     date: resolveRecommendationDate(
       parseRelativeRecommendationDate(relativeDate),

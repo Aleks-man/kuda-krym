@@ -1,0 +1,49 @@
+.root {
+  position: relative;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.root button {
+  max-width: 100%;
+}
+.root button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+.root button[aria-disabled="true"]:hover {
+  transform: none;
+}
+.hint {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: max-content;
+  max-width: min(290px, calc(100vw - 76px));
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #f3f9f6;
+  box-shadow: 0 8px 24px rgb(19 77 80 / 12%);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s ease;
+}
+.hint[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hint {
+    transition: none;
+  }
+}

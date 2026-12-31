@@ -294,3 +294,27 @@ describe("best days with personal limits", () => {
    expect(input).toEqual(before);
    expect(select(input).data).toEqual([]);
  });
+
+describe("off-season best days", () => {
+  it("uses precipitation for the upcoming intervals and stops before a rainy hour", () => {
+    const hours = [hour(undefined, 6), hour(undefined, 7), hour(undefined, 8), hour(undefined, 9)];
+    hours[0]!.weather.precipitationMillimeters = 2;
+    hours[3]!.weather.precipitationMillimeters = 1;
+    const result = select(forecast(hours), { ...query, minAirTemperatureCelsius: 0, dryWeather: true });
+    expect(result.data).toHaveLength(1);
+    expect(result.data[0]).toMatchObject({ startsAt: "2026-08-20T06:00:00.000Z", endsAt: "2026-08-20T08:00:00.000Z" });
+    hours[1]!.weather.snowfallCentimeters = 0.1;
+    expect(select(forecast(hours), { ...query, dryWeather: true }).data).toEqual([]);
+  });
+  it("requires two complete dry intervals, not a single endpoint", () => {
+    expect(select(forecast([hour(), hour(undefined, 7)]), { ...query, dryWeather: true }).data).toEqual([]);
+    expect(select(forecast(), { ...query, dryWeather: true }).data).toHaveLength(1);
+  });
+  it("allows winter temperatures and missing unrequested marine data", () => {
+    const hours = [hour(), hour(undefined, 7), hour(undefined, 8)];
+    for (const h of hours) { h.weather.temperatureCelsius = -2; h.marine.waveHeightMeters = null; h.marine.seaSurfaceTemperatureCelsius = null; }
+    const input = forecast(hours); input.freshness.sources.marine = null;
+    expect(select(input, { ...query, minAirTemperatureCelsius: -2, dryWeather: true }).data).toHaveLength(1);
+    expect(select(input, { ...query, minAirTemperatureCelsius: 0 }).data).toEqual([]);
+  });
+});

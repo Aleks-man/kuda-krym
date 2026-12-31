@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   seaConditionsSchema,
-  seaConditionKeys,
+  seaConditionMeasurementKeys,
   seaConditionKeySchema,
 } from "./sea-conditions.contract.js";
 import { coastalLocationSchema } from "../coastal-locations/coastal-location.contract.js";
@@ -47,9 +47,10 @@ export type BestDaysResponse = z.infer<typeof bestDaysResponseSchema>;
 export const bestDaysQueryParamsSchema = z.preprocess((value) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
   const query = { ...value } as Record<string, unknown>;
-  for (const key of seaConditionKeys) {
+  for (const key of seaConditionMeasurementKeys) {
     if (typeof query[key] === "string" && query[key].trim() !== "")
       query[key] = Number(query[key]);
   }
+  if (query.dryWeather === "true") query.dryWeather = true;
   return query;
 }, bestDaysQuerySchema);

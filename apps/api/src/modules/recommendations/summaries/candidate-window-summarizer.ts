@@ -20,8 +20,18 @@ export function summarizeCandidateWindows(
 ): CandidateWindowBatch {
   return forecasts.available.reduce<CandidateWindowBatch>(
     (batch, forecast) => {
+      const forecastHours = mapForecastHours(
+        forecast.weather,
+        forecast.marine,
+        { evaluatedAt },
+      );
+      const timestamp = (time: string) =>
+        Date.parse(time.endsWith("Z") ? time : time + "Z");
+      const byTime = new Map(
+        forecastHours.map((hour) => [timestamp(hour.time), hour]),
+      );
       const hourly = selectForecastWindow(
-        mapForecastHours(forecast.weather, forecast.marine, { evaluatedAt }),
+        forecastHours,
         context.visitWindow,
       ).filter(
         (hour) =>
@@ -42,7 +52,11 @@ export function summarizeCandidateWindows(
       if (context.conditions) {
         const failed = new Set(
           hourly.flatMap((hour) =>
-            getSeaConditionFailures(hour, context.conditions!),
+            getSeaConditionFailures(
+              hour,
+              context.conditions!,
+              byTime.get(timestamp(hour.time) + 3_600_000),
+            ),
           ),
         );
         const expectedHours =
@@ -83,7 +97,10 @@ export function createCandidateWindowSummary(
 ): CandidateWindowSummary {
   const oldestGeneratedAt = Math.min(
     Date.parse(freshness.sources.weather.generatedAt),
-    Date.parse(freshness.sources.marine?.generatedAt ?? freshness.sources.weather.generatedAt),
+    Date.parse(
+      freshness.sources.marine?.generatedAt ??
+        freshness.sources.weather.generatedAt,
+    ),
   );
   const ageHours = Math.max(
     0,
@@ -111,8 +128,17 @@ export function createCandidateWindowSummary(
         ) ?? 0,
     },
     averages: {
-      maximumWaveHeightMeters: hourly.some(hour => hour.marine.waveHeightMeters !== null)
-        ? Math.max(...hourly.flatMap(hour => hour.marine.waveHeightMeters === null ? [] : [hour.marine.waveHeightMeters])) : null,
+      maximumWaveHeightMeters: hourly.some(
+        (hour) => hour.marine.waveHeightMeters !== null,
+      )
+        ? Math.max(
+            ...hourly.flatMap((hour) =>
+              hour.marine.waveHeightMeters === null
+                ? []
+                : [hour.marine.waveHeightMeters],
+            ),
+          )
+        : null,
       airTemperatureCelsius: averageValues(
         hourly.map((hour) => hour.weather.temperatureCelsius),
       ),

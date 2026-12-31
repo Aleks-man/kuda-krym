@@ -23,7 +23,9 @@ type RecommendationServiceDependencies = Readonly<{
 export class RecommendationService {
   private readonly now: () => Date;
 
-  public constructor(private readonly dependencies: RecommendationServiceDependencies) {
+  public constructor(
+    private readonly dependencies: RecommendationServiceDependencies,
+  ) {
     this.now = dependencies.now ?? (() => new Date());
   }
 
@@ -33,28 +35,58 @@ export class RecommendationService {
   ): Promise<RecommendationCalculation> {
     signal?.throwIfAborted();
     const context = normalizeRecommendationRequest(request, this.now());
-    const deadline = createDeadline(this.dependencies.timeoutMs ?? 20_000, signal);
+    const deadline = createDeadline(
+      this.dependencies.timeoutMs ?? 20_000,
+      signal,
+    );
     // Reserve time for forecasts even when the routing provider is slow.
-    const routeDeadline = createDeadline(this.dependencies.routeTimeoutMs ?? 10_000, deadline.signal);
+    const routeDeadline = createDeadline(
+      this.dependencies.routeTimeoutMs ?? 10_000,
+      deadline.signal,
+    );
     try {
       const candidates = await waitForSignal(
-        this.dependencies.candidateService.listEligible(), deadline.signal,
+        this.dependencies.candidateService.listEligible(),
+        deadline.signal,
       );
-      const routes = await this.dependencies.routeLoader.load(candidates, {
-        latitude: context.origin.latitude,
-        longitude: context.origin.longitude,
-      }, routeDeadline.signal);
+      const routes = await this.dependencies.routeLoader.load(
+        candidates,
+        {
+          latitude: context.origin.latitude,
+          longitude: context.origin.longitude,
+        },
+        routeDeadline.signal,
+      );
       routeDeadline.dispose();
-      const routeSelection = filterCandidateRoutes(routes.available, context.maxTravelMinutes);
+      const routeSelection = filterCandidateRoutes(
+        routes.available,
+        context.maxTravelMinutes,
+      );
       const forecasts = await this.dependencies.forecastLoader.load(
         routeSelection.eligible.map(({ candidate }) => candidate),
         context.forecastDays,
         deadline.signal,
+        context.conditions !== undefined &&
+          context.conditions.minWaterTemperatureCelsius === undefined &&
+          context.conditions.minWaveHeightMeters === undefined &&
+          context.conditions.maxWaveHeightMeters === undefined,
       );
       signal?.throwIfAborted();
-      const summaries = summarizeCandidateWindows(forecasts, context, this.now());
-      const ranking = rankRecommendationCandidates(summaries, context.priority, 10);
-      const failures = [...routes.failures, ...routeSelection.excluded, ...ranking.failures];
+      const summaries = summarizeCandidateWindows(
+        forecasts,
+        context,
+        this.now(),
+      );
+      const ranking = rankRecommendationCandidates(
+        summaries,
+        context.priority,
+        10,
+      );
+      const failures = [
+        ...routes.failures,
+        ...routeSelection.excluded,
+        ...ranking.failures,
+      ];
 
       return {
         context,
@@ -65,7 +97,9 @@ export class RecommendationService {
           candidateCount: candidates.length,
           recommendationCount: ranking.recommendations.length,
           failureCount: failures.length,
-          ...(routeDeadline.signal.aborted || deadline.signal.aborted ? { timedOut: true } : {}),
+          ...(routeDeadline.signal.aborted || deadline.signal.aborted
+            ? { timedOut: true }
+            : {}),
         },
       };
     } catch (error) {

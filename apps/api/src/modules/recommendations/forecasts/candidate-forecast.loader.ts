@@ -33,11 +33,13 @@ export class CandidateForecastLoader {
     candidates: readonly RecommendationCandidate[],
     forecastDays: ForecastDays,
     signal?: AbortSignal,
+    allowMissingMarine = false,
   ): Promise<CandidateForecastBatch> {
     const results = await mapWithConcurrency(
       candidates,
       this.concurrency,
-      (candidate) => this.loadCandidate(candidate, forecastDays, signal),
+      (candidate) =>
+        this.loadCandidate(candidate, forecastDays, signal, allowMissingMarine),
     );
 
     return results.reduce<CandidateForecastBatch>(
@@ -57,6 +59,7 @@ export class CandidateForecastLoader {
     candidate: RecommendationCandidate,
     forecastDays: ForecastDays,
     signal?: AbortSignal,
+    allowMissingMarine = false,
   ): Promise<CandidateForecastResult> {
     const request = {
       ...(signal ? { signal } : {}),
@@ -67,21 +70,30 @@ export class CandidateForecastLoader {
       days: forecastDays,
     } as const;
 
-    const [weather, marine] = await waitForSignal(Promise.allSettled([
-      Promise.resolve().then(() => {
-        signal?.throwIfAborted();
-        return this.dependencies.weatherProvider.getForecast(request);
-      }),
-      Promise.resolve().then(() => {
-        signal?.throwIfAborted();
-        return this.dependencies.marineProvider.getForecast(request);
-      }),
-    ]), signal).catch((reason: unknown) => [
-      { status: "rejected" as const, reason },
-      { status: "rejected" as const, reason },
-    ] as const);
+    const [weather, marine] = await waitForSignal(
+      Promise.allSettled([
+        Promise.resolve().then(() => {
+          signal?.throwIfAborted();
+          return this.dependencies.weatherProvider.getForecast(request);
+        }),
+        Promise.resolve().then(() => {
+          signal?.throwIfAborted();
+          return this.dependencies.marineProvider.getForecast(request);
+        }),
+      ]),
+      signal,
+    ).catch(
+      (reason: unknown) =>
+        [
+          { status: "rejected" as const, reason },
+          { status: "rejected" as const, reason },
+        ] as const,
+    );
 
-    if (weather.status === "rejected" || marine.status === "rejected") {
+    if (
+      weather.status === "rejected" ||
+      (marine.status === "rejected" && !allowMissingMarine)
+    ) {
       return {
         status: "failed",
         failure: {
@@ -97,7 +109,7 @@ export class CandidateForecastLoader {
       forecast: {
         candidate,
         weather: weather.value,
-        marine: marine.value,
+        marine: marine.status === "fulfilled" ? marine.value : null,
       },
     };
   }

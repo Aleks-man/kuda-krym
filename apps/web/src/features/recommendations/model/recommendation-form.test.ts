@@ -40,3 +40,15 @@ describe("personal sea conditions in the place form", () => {
     expect(() => createRecommendationRequest(data)).toThrow();
   });
 });
+
+it("sends zero and negative air thresholds without inventing an unchecked dry-weather filter", () => {
+  const data = form();
+  expect(createRecommendationRequest(data)).not.toHaveProperty("dryWeather");
+  data.set("minAirTemperatureCelsius", "0");
+  data.set("dryWeather", "true");
+  expect(createRecommendationRequest(data)).toMatchObject({ minAirTemperatureCelsius: 0, dryWeather: true });
+  data.set("minAirTemperatureCelsius", "-5");
+  data.delete("dryWeather");
+  expect(createRecommendationRequest(data)).toMatchObject({ minAirTemperatureCelsius: -5 });
+  expect(createRecommendationRequest(data)).not.toHaveProperty("dryWeather");
+});

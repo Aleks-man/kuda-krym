@@ -36,6 +36,8 @@ for (const width of [320, 428, 1280]) {
         });
       });
       await page.goto("/");
+      await page.getByRole("combobox", { name: "Откуда выезжаем" }).fill("Ялта");
+      await page.getByRole("option", { name: /^Ялта/ }).first().click();
       await expect(page.getByRole("tab").first()).toBeEnabled();
       const where = page.getByRole("tabpanel", {
         name: "Куда поехать",
@@ -324,6 +326,8 @@ test("requested five-metre waves retain danger warnings in results and forecast"
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 428, height: 926 });
   await page.goto("/");
+      await page.getByRole("combobox", { name: "Откуда выезжаем" }).fill("Ялта");
+      await page.getByRole("option", { name: /^Ялта/ }).first().click();
   await expect(page.getByRole("tab").first()).toBeEnabled();
   await page.getByRole("tab", { name: "Когда поехать", exact: true }).click();
   const panel = page.getByRole("tabpanel", {
@@ -386,6 +390,8 @@ for (const width of [428, 1280]) {
         };
       });
       await page.goto("/");
+      await page.getByRole("combobox", { name: "Откуда выезжаем" }).fill("Ялта");
+      await page.getByRole("option", { name: /^Ялта/ }).first().click();
       await expect(page.getByRole("tab").first()).toBeEnabled();
       for (const mode of ["Куда поехать", "Когда поехать"]) {
         await page.getByRole("tab", { name: mode, exact: true }).click();
@@ -590,6 +596,8 @@ for (const mode of ["where", "when"] as const) {
         },
       );
       await page.goto("/");
+      await page.getByRole("combobox", { name: "Откуда выезжаем" }).fill("Ялта");
+      await page.getByRole("option", { name: /^Ялта/ }).first().click();
       const label = mode === "where" ? "Куда поехать" : "Когда поехать";
       await page.getByRole("tab", { name: label, exact: true }).click();
       const panel = page.getByRole("tabpanel", { name: label, exact: true });
@@ -654,6 +662,8 @@ test("keeps simultaneous searches independent without scrolling to a hidden resu
     await route.fulfill({ json: body });
   });
   await page.goto("/");
+      await page.getByRole("combobox", { name: "Откуда выезжаем" }).fill("Ялта");
+      await page.getByRole("option", { name: /^Ялта/ }).first().click();
   const where = page.getByRole("tabpanel", {
     name: "Куда поехать",
     exact: true,
@@ -705,3 +715,192 @@ test("keeps simultaneous searches independent without scrolling to a hidden resu
     page.getByText("Ответ подбора пляжа", { exact: true }),
   ).toBeVisible();
 });
+
+for (const width of [320, 428, 1280]) {
+  test(
+    "off-season filters work in both searches at " + width + "px",
+    async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width, height: 926 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      let submitted: Record<string, unknown> | undefined;
+      await page.route("**/api/recommendations", async (route) => {
+        submitted = route.request().postDataJSON();
+        const custom =
+          submitted!.dryWeather === true ||
+          submitted!.minAirTemperatureCelsius !== undefined;
+        await route.fulfill({
+          json: {
+            ...recommendationResponseFixture,
+            context: {
+              ...recommendationResponseFixture.context,
+              date: submitted!.date,
+              priority: custom ? "CUSTOM" : "CALM_SEA",
+              ...(custom
+                ? {
+                    conditions: {
+                      minAirTemperatureCelsius:
+                        submitted!.minAirTemperatureCelsius,
+                      dryWeather: submitted!.dryWeather,
+                    },
+                  }
+                : {}),
+            },
+          },
+        });
+      });
+      await page.goto("/");
+      await page.getByRole("combobox", { name: "Откуда выезжаем" }).fill("Ялта");
+      await page.getByRole("option", { name: /^Ялта/ }).first().click();
+      const where = page.getByRole("tabpanel", {
+        name: "Куда поехать",
+        exact: true,
+      });
+      const whereDetails = where
+        .locator("details")
+        .filter({ has: page.locator("summary", { hasText: "Свои условия" }) });
+      await whereDetails.locator("summary").click();
+      const air = where.getByRole("spinbutton", {
+        name: "Воздух не холоднее, °C",
+        exact: true,
+      });
+      const dry = where.getByRole("checkbox", {
+        name: "Без осадков",
+        exact: true,
+      });
+      await expect(whereDetails.getByRole("spinbutton")).toHaveCount(5);
+      await expect(air).toHaveAttribute("min", "-20");
+      await expect(air).toHaveAttribute("max", "35");
+      await expect(dry).not.toBeChecked();
+      await dry.check();
+      await expect(
+        where.getByRole("radio", { name: "Спокойное море", exact: true }),
+      ).toBeDisabled();
+      await dry.uncheck();
+      await expect(
+        where.getByRole("radio", { name: "Спокойное море", exact: true }),
+      ).toBeEnabled();
+      await expect(air).toHaveAttribute("inputmode", "text");
+      await air.pressSequentially("-5");
+      await expect(air).toHaveValue("-5");
+      await air.fill("0");
+      await dry.check();
+      await where
+        .getByRole("combobox", { name: "Дата поездки", exact: true })
+        .click();
+      await where.getByRole("option", { name: /Завтра/ }).click();
+      await where
+        .getByRole("button", { name: "Подобрать пляж", exact: true })
+        .click();
+      await expect(
+        where.getByRole("heading", { name: "Варианты по вашим условиям" }),
+      ).toBeVisible();
+      expect(submitted).toMatchObject({
+        minAirTemperatureCelsius: 0,
+        dryWeather: true,
+      });
+      expect(submitted).not.toHaveProperty("minWaterTemperatureCelsius");
+      expect(submitted).not.toHaveProperty("maxWaveHeightMeters");
+      expect(submitted).not.toHaveProperty("maxWindSpeedMetersPerSecond");
+      await whereDetails.locator("summary").click();
+      await where
+        .getByRole("button", { name: "Подобрать пляж", exact: true })
+        .click();
+      await expect(
+        where.getByRole("heading", { name: "Куда лучше поехать к морю" }),
+      ).toBeVisible();
+      expect(submitted).not.toHaveProperty("minAirTemperatureCelsius");
+      expect(submitted).not.toHaveProperty("dryWeather");
+      await whereDetails.locator("summary").click();
+      await expect(air).toHaveValue("0");
+      await expect(dry).toBeChecked();
+      await where
+        .getByRole("button", { name: "Сбросить параметры", exact: true })
+        .click();
+      await expect(air).toHaveValue("");
+      await expect(dry).not.toBeChecked();
+      await page
+        .getByRole("tab", { name: "Когда поехать", exact: true })
+        .click();
+      const when = page.getByRole("tabpanel", {
+        name: "Когда поехать",
+        exact: true,
+      });
+      const place = when.getByRole("combobox", { name: "Куда хотите поехать" });
+      await place.fill("ял");
+      await when.getByRole("option", { name: "Ялта", exact: true }).click();
+      const details = when
+        .locator("details")
+        .filter({ has: page.locator("summary", { hasText: "Свои условия" }) });
+      await details.locator("summary").click();
+      const dayAir = when.getByRole("spinbutton", {
+        name: "Воздух не холоднее, °C",
+        exact: true,
+      });
+      const dayDry = when.getByRole("checkbox", {
+        name: "Без осадков",
+        exact: true,
+      });
+      await dayAir.fill("0");
+      await dayDry.focus();
+      await page.keyboard.press("Space");
+      await expect(dayDry).toBeChecked();
+      const responsePromise = page.waitForResponse((response) =>
+        response.url().includes("/api/best-days?"),
+      );
+      await when
+        .getByRole("button", { name: "Найти подходящие дни", exact: true })
+        .click();
+      const response = await responsePromise;
+      expect(response.ok()).toBe(true);
+      const body = await response.json();
+      expect(body.query).toMatchObject({
+        minAirTemperatureCelsius: 0,
+        dryWeather: true,
+      });
+      expect(body.query).not.toHaveProperty("minWaterTemperatureCelsius");
+      expect(body.data.length).toBeGreaterThan(0);
+      await expect(
+        when.getByRole("heading", { name: "Дни по вашим условиям" }),
+      ).toBeVisible();
+      await expect(when.getByLabel(/Общая оценка условий/)).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      if (width === 428) {
+        await test.step("checks off-season form accessibility", async () => {
+          expect(
+            (
+              await new AxeBuilder({ page })
+                .include("#preferences")
+                .withTags(["wcag2a", "wcag2aa"])
+                .analyze()
+            ).violations,
+          ).toEqual([]);
+        });
+      }
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement)
+          document.activeElement.blur();
+      });
+      await details.screenshot({
+        path: "test-results/off-season-" + width + ".png",
+        style: "header { visibility: hidden !important; }",
+      });
+      await page.reload();
+      await expect(dayAir).toHaveValue("0");
+      await expect(dayDry).toBeChecked();
+      await expect(when.getByRole("article").first()).toBeVisible();
+      await when
+        .getByRole("button", { name: "Сбросить параметры", exact: true })
+        .click();
+      await expect(dayAir).toHaveValue("");
+      await expect(dayDry).not.toBeChecked();
+      await expect(
+        when.getByRole("radio", { name: "Спокойное море", exact: true }),
+      ).toBeEnabled();
+    },
+  );
+}

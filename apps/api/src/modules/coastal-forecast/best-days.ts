@@ -84,6 +84,7 @@ export function findBestDays(
   const sorted = forecast.hourly
     .filter((hour) => Number.isFinite(instant(hour.time)))
     .sort((a, b) => instant(a.time) - instant(b.time));
+  const byTime = new Map(sorted.map((hour) => [instant(hour.time), hour]));
   for (const sun of forecast.sunTimes) {
     if (sun.date < today || sun.date > lastDay) continue;
     const from = Math.max(
@@ -107,7 +108,11 @@ export function findBestDays(
       const run: ForecastHour[] = [];
       for (let j = i; j < Math.min(i + 3, hours.length); j++) {
         const hour = hours[j]!;
-        const failed = getSeaConditionFailures(hour, query);
+        const failed = getSeaConditionFailures(
+          hour,
+          query,
+          byTime.get(instant(hour.time) + hourMs),
+        );
         for (const key of failed) exclusions.add(key);
         if (
           failed.length > 0 ||
