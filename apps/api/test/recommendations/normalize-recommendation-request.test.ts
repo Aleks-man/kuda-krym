@@ -206,3 +206,10 @@ describe("weekly recommendation dates", () => {
     expect(context.forecastDays).toBe(8);
   });
 });
+
+it("ignores old priorities for custom conditions while preserving the selected date and time", () => {
+  const contexts = (["calm_sea", "warm_water", "comfort"] as const).map(priority => normalizeRecommendationRequest({origin:"yalta",date:"2026-08-21",time:"morning",priority,maxTravelMinutes:90,minWaveHeightMeters:4,maxWaveHeightMeters:5},now));
+  expect(contexts[0]!.priority).toBe("CUSTOM");
+  expect(contexts[1]).toEqual(contexts[0]); expect(contexts[2]).toEqual(contexts[0]);
+  expect(contexts[0]!.visitWindow.startsAt).toBe("2026-08-21T05:00:00.000Z");
+});

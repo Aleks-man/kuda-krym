@@ -43,3 +43,10 @@ describe("daily strip summaries", () => {
     expect(summarizeForecastDays([], [], [])).toEqual([]);
   });
 });
+
+it("keeps high-wave peaks between displayed hours visible in the day warning", () => {
+  const hours = Array.from({length:24},(_,i) => ({...hour("2026-08-20T" + String(i).padStart(2,"0") + ":00",26), marine:{seaSurfaceTemperatureCelsius:25,waveHeightMeters:i===17?5:0.3,waveDirectionDegrees:0,wavePeriodSeconds:4}}));
+  const days = selectForecastDays(hours,now);
+  expect(days[0]!.hours.some(h => h.marine.waveHeightMeters===5)).toBe(false);
+  expect(summarizeForecastDays(days,hours,[])[0]!.maximumWaveHeightMeters).toBe(5);
+});

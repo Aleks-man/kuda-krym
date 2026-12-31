@@ -1,6 +1,6 @@
 import {
   apiErrorSchema,
-  bestDaysQuerySchema,
+  bestDaysQueryParamsSchema,
   bestDaysResponseSchema,
   coastalLocationListResponseSchema,
 } from "@kuda-krym/contracts";
@@ -13,7 +13,7 @@ import { getApiGatewayHeaders } from "@/shared/api/api-gateway-headers";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const slug = url.searchParams.get("place");
-  const query = bestDaysQuerySchema.safeParse(
+  const query = bestDaysQueryParamsSchema.safeParse(
     Object.fromEntries(
       [...url.searchParams].filter(([key]) => key !== "place"),
     ),
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
       ? "/api/coastal-locations/" +
         encodeURIComponent(slug) +
         "/best-days?" +
-        new URLSearchParams(query.data)
+        new URLSearchParams(Object.entries(query.data).map(([key, value]) => [key, String(value)]))
       : "/api/coastal-locations";
     const response = await fetch(
       new URL(endpoint, process.env.API_URL ?? "http://127.0.0.1:4000"),

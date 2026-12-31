@@ -1,8 +1,15 @@
 "use client";
+import { getActiveSeaConditions } from "../../model/sea-condition-mode";
+import { TimeFields } from "../time-fields/time-fields";
+import { SearchIntro } from "../search-intro/search-intro";
+import { PriorityFields } from "../priority-fields/priority-fields";
+
+
+import { SeaConditionsFields } from "../sea-conditions/sea-conditions";
 
 import { readTripSearchMode, saveTripSearchMode } from "../../model/best-days-session";
 import { BestDays } from "../best-days/best-days";
-import type { RecommendationResponse } from "@kuda-krym/contracts";
+import { hasSeaConditions, type RecommendationResponse } from "@kuda-krym/contracts";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { SelectField } from "@/shared/ui/select-field/select-field";
 import { trackGoal } from "@/shared/analytics/metrika";
@@ -20,11 +27,6 @@ import {
   isTodayUnavailable,
   type RecommendationTime,
 } from "../../model/recommendation-time-availability";
-import {
-  priorityOptions,
-  timeOptions,
-} from "../../model/preference-options";
-import { PreferenceChoice } from "../preference-choice/preference-choice";
 import { RecommendationResults } from "../recommendation-results/recommendation-results";
 import { TravelTimeField } from "../travel-time-field/travel-time-field";
 import {
@@ -105,6 +107,7 @@ function RecommendationSearch({ client, initialMode }: { client: boolean; initia
           key={client ? "client" : "server"}
           restored={client ? readRecommendationSession() : null}
           persist={client}
+          active={mode === "where"}
         />
       </div>
       <div
@@ -120,25 +123,36 @@ function RecommendationSearch({ client, initialMode }: { client: boolean; initia
   );
 }
 
-function RecommendationPreferencesForm({ restored, persist }: { restored: RecommendationSession | null; persist: boolean }) {
+function RecommendationPreferencesForm({ restored, persist, active }: { restored: RecommendationSession | null; persist: boolean; active: boolean }) {
   const [draft, setDraft] = useState<RecommendationDraft>(() => restored?.draft ?? {
     originQuery: "Симферополь", origin: getPopularDepartureLocations("Симферополь")[0] ?? null,
     date: "today", time: "day", priority: "calm_sea", maxTravelMinutes: "60",
   });
   const [result, setResult] = useState<RecommendationResponse | null>(restored?.result ?? null);
   const [resultSavedAt, setResultSavedAt] = useState<number | null>(restored?.resultSavedAt ?? null);
+  const conditionsEnabled = draft.conditionsEnabled ?? hasSeaConditions(draft.conditions ?? {});
+  const activeConditions = getActiveSeaConditions(draft.conditions ?? {}, conditionsEnabled);
   const selectedDate = draft.date;
   const selectedTime = draft.time;
-  const updateDraft = (patch: Partial<RecommendationDraft>) => setDraft(previous => ({ ...previous, ...patch }));
+  const pendingRequest = useRef<AbortController | null>(null);
+  function updateDraft(patch: Partial<RecommendationDraft>) {
+    pendingRequest.current?.abort();
+    setIsLoading(false);
+    setResult(null);
+    setResultSavedAt(null);
+    setError(null);
+    setDraft(previous => ({ ...previous, ...patch }));
+  }
+  useEffect(() => () => pendingRequest.current?.abort(), []);
   const resultsRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!result) return;
+    if (!active || !result) return;
     resultsRef.current?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
       block: "start",
     });
-  }, [result]);
+  }, [active, result]);
 
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -166,38 +180,38 @@ function RecommendationPreferencesForm({ restored, persist }: { restored: Recomm
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    pendingRequest.current?.abort();
+    const controller = new AbortController();
+    pendingRequest.current = controller;
     setError(null);
+    setResult(null);
+    setResultSavedAt(null);
     setIsLoading(true);
 
     try {
       const request = createRecommendationRequest(new FormData(event.currentTarget));
       trackGoal("recommendation_submit");
-      const response = await submitRecommendations(request);
+      const response = await submitRecommendations(request, controller.signal);
+      if (controller.signal.aborted) return;
       setResult(response);
       setResultSavedAt(Date.now());
       trackGoal(response.data.length > 0 ? "recommendation_results" : "recommendation_empty");
     } catch (cause) {
+      if (controller.signal.aborted) return;
       trackGoal("recommendation_error");
       setResult(null);
       setError(cause instanceof Error ? cause.message : "Не удалось подобрать пляжи");
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
   }
 
   return (
     <>
-      <div className={styles.intro}>
-        <p>Подбор места</p>
-        <h2 id="preferences-title">Найдём подходящее место у моря</h2>
-        <span>
-          Укажите, откуда и когда хотите поехать. Сравним варианты по времени
-          в пути, погоде и состоянию моря.
-        </span>
-      </div>
+      <SearchIntro mode="where" />
 
       <form aria-busy={isLoading} className={styles.form} onSubmit={handleSubmit}>
-        <fieldset className={styles.controls} disabled={!persist} aria-label="Параметры поездки">
+        <fieldset className={styles.controls} disabled={!persist} inert={!persist} aria-label="Параметры поездки">
         <div className={styles.row}>
           <DepartureLocationField
             value={{ query: draft.originQuery, selected: draft.origin }}
@@ -209,7 +223,7 @@ function RecommendationPreferencesForm({ restored, persist }: { restored: Recomm
         </div>
 
         <fieldset className={styles.fieldset}>
-          <legend>Когда</legend>
+          <legend>Дата поездки</legend>
           {currentDate ? (
             <SelectField
               hideLabel
@@ -222,41 +236,11 @@ function RecommendationPreferencesForm({ restored, persist }: { restored: Recomm
           ) : <input type="hidden" name="date" value={effectiveDate} />}
         </fieldset>
 
-        <fieldset className={styles.fieldset}>
-          <legend>В какое время</legend>
-          <div className={styles.fourColumns}>
-            {timeOptions.map((option) => (
-              <PreferenceChoice
-                checked={effectiveTime === option.value}
-                detail={option.detail}
-                disabled={unavailableTimes.has(option.value)}
-                key={option.value}
-                label={option.label}
-                name="time"
-                onChange={() => updateDraft({ time: option.value })}
-                value={option.value}
-              />
-            ))}
-          </div>
-        </fieldset>
+        <TimeFields name="time" value={effectiveTime} disabledTimes={unavailableTimes} onChange={time => updateDraft({ time })} />
 
-        <fieldset className={styles.fieldset}>
-          <legend>Что важнее всего</legend>
-          <div className={styles.threeColumns}>
-            {priorityOptions.map((option) => (
-              <PreferenceChoice
-                checked={draft.priority === option.value}
-                onChange={() => updateDraft({ priority: option.value })}
-                icon={option.icon}
-                key={option.value}
-                label={option.label}
-                name="priority"
-                value={option.value}
-              />
-            ))}
-          </div>
-        </fieldset>
+        <PriorityFields value={draft.priority} conditions={activeConditions} name="priority" onChange={priority => updateDraft({ priority })} />
 
+        <SeaConditionsFields enabled={conditionsEnabled} onEnabledChange={conditionsEnabled => updateDraft({ conditionsEnabled })} value={draft.conditions ?? {}} disabled={isLoading} onChange={conditions => updateDraft({ conditions })} />
         <div className={styles.footer}>
           <button
             aria-describedby={error ? "recommendation-error" : "recommendation-help"}
@@ -266,8 +250,7 @@ function RecommendationPreferencesForm({ restored, persist }: { restored: Recomm
             {isLoading ? "Сравниваем условия…" : "Подобрать пляж"}
           </button>
           <p id="recommendation-help">
-            Подберём подходящие варианты с учётом прогноза погоды, состояния
-            моря и ваших приоритетов.
+            {hasSeaConditions(activeConditions) ? "Проверим заданные параметры в выбранный день и время. Пустые поля не ограничивают поиск." : "Подберём подходящие варианты с учётом прогноза погоды, состояния моря и ваших приоритетов."}
           </p>
         </div>
         {error ? (

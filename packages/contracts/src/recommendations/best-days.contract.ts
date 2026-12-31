@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  seaConditionsSchema,
+  seaConditionKeys,
+  seaConditionKeySchema,
+} from "./sea-conditions.contract.js";
 import { coastalLocationSchema } from "../coastal-locations/coastal-location.contract.js";
 import { forecastFreshnessSchema } from "../forecast/forecast-freshness.contract.js";
 import {
@@ -6,7 +11,7 @@ import {
   recommendationTimeSchema,
 } from "./recommendation-request.contract.js";
 
-export const bestDaysQuerySchema = z.object({
+export const bestDaysQuerySchema = seaConditionsSchema.safeExtend({
   priority: recommendationPrioritySchema.default("calm_sea"),
   time: recommendationTimeSchema.default("all_day"),
 });
@@ -15,6 +20,7 @@ export const bestDaysResponseSchema = z.object({
   generatedAt: z.iso.datetime(),
   freshness: forecastFreshnessSchema,
   query: bestDaysQuerySchema,
+  conditionExclusions: z.array(seaConditionKeySchema).optional(),
   data: z
     .array(
       z.object({
@@ -26,8 +32,8 @@ export const bestDaysResponseSchema = z.object({
         limitation: z.string().nullable(),
         conditions: z.object({
           airTemperatureCelsius: z.number(),
-          seaSurfaceTemperatureCelsius: z.number(),
-          waveHeightMeters: z.number().nonnegative(),
+          seaSurfaceTemperatureCelsius: z.number().nullable(),
+          waveHeightMeters: z.number().nonnegative().nullable(),
           windSpeedMetersPerSecond: z.number().nonnegative(),
         }),
       }),
@@ -36,3 +42,14 @@ export const bestDaysResponseSchema = z.object({
 });
 export type BestDaysQuery = z.infer<typeof bestDaysQuerySchema>;
 export type BestDaysResponse = z.infer<typeof bestDaysResponseSchema>;
+
+// Query strings need explicit numeric decoding; JSON bodies remain strictly typed.
+export const bestDaysQueryParamsSchema = z.preprocess((value) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const query = { ...value } as Record<string, unknown>;
+  for (const key of seaConditionKeys) {
+    if (typeof query[key] === "string" && query[key].trim() !== "")
+      query[key] = Number(query[key]);
+  }
+  return query;
+}, bestDaysQuerySchema);

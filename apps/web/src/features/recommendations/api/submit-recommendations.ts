@@ -4,9 +4,13 @@ import {
   type RecommendationRequest,
 } from "@kuda-krym/contracts";
 
-export async function submitRecommendations(request: RecommendationRequest) {
+export async function submitRecommendations(
+  request: RecommendationRequest,
+  signal?: AbortSignal,
+) {
   const response = await fetch("/api/recommendations", {
     method: "POST",
+    signal,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(request),
   });

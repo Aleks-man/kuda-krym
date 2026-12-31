@@ -1,3 +1,4 @@
+import { hasSeaConditions, pickSeaConditions } from "@kuda-krym/contracts";
 import type { RecommendationRequest } from "@kuda-krym/contracts";
 
 import { forecastDaysSchema, providerForecastDaysSchema } from "../../../shared/forecast/forecast-days.js";
@@ -43,8 +44,9 @@ export function normalizeRecommendationRequest(
       startsAt: toUtc(request.date, window.startsAt),
       endsAt: toUtc(request.date, window.endsAt),
     },
-    priority: priorityMap[request.priority],
+    priority: hasSeaConditions(request) ? "CUSTOM" : priorityMap[request.priority],
     maxTravelMinutes: request.maxTravelMinutes,
+    ...(hasSeaConditions(request) ? { conditions: pickSeaConditions(request) } : {}),
   };
 }
 

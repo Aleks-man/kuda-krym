@@ -1,5 +1,6 @@
 import {
   recommendationRequestSchema,
+  seaConditionKeys,
   type RecommendationRequest,
 } from "@kuda-krym/contracts";
 import {
@@ -14,6 +15,10 @@ export function createRecommendationRequest(
   const relativeDate = formData.get("date");
 
   return recommendationRequestSchema.parse({
+    ...Object.fromEntries(seaConditionKeys.flatMap(key => {
+      const value = formData.get(key);
+      return typeof value === "string" && value !== "" ? [[key, Number(value)]] : [];
+    })),
     origin: parseRecommendationOrigin(formData.get("origin")),
     date: resolveRecommendationDate(
       parseRelativeRecommendationDate(relativeDate),

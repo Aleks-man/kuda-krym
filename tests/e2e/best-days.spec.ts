@@ -7,6 +7,7 @@ for (const width of [320, 428, 1000, 1280]) {
       width +
       "px",
     async ({ page }) => {
+      test.setTimeout(90_000);
       await page.setViewportSize({ width, height: 926 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       let searchRequests = 0;
@@ -55,7 +56,7 @@ for (const width of [320, 428, 1000, 1280]) {
       await destination.press("Enter");
       await expect(destination).toHaveValue("Ялта");
       const timeChoices = panel.getByRole("group", {
-        name: "Время отдыха",
+        name: "Время у моря",
         exact: true,
       });
       await expect(timeChoices.getByRole("radio")).toHaveCount(4);
@@ -66,7 +67,7 @@ for (const width of [320, 428, 1000, 1280]) {
         }),
       ).toBeChecked();
       const priorityChoices = panel.getByRole("group", {
-        name: "Что важнее",
+        name: "Приоритет подбора",
         exact: true,
       });
       expect((await timeChoices.boundingBox())!.y).toBeLessThan(

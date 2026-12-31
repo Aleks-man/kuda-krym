@@ -1,3 +1,4 @@
+import type { SeaConditions } from "@kuda-krym/contracts";
 import type { ForecastDays } from "../../../shared/forecast/forecast-days.js";
 
 export type RecommendationOrigin = Readonly<{
@@ -15,6 +16,7 @@ export type RecommendationContext = Readonly<{
     startsAt: string;
     endsAt: string;
   }>;
-  priority: "CALM_SEA" | "WARM_WATER" | "COMFORT";
+  priority: "CALM_SEA" | "WARM_WATER" | "COMFORT" | "CUSTOM";
   maxTravelMinutes: number;
+  conditions?: SeaConditions;
 }>;

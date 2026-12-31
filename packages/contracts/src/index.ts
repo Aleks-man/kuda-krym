@@ -127,3 +127,6 @@ export { cityCoverImages } from "./cities/city-cover-images.js";
 export { dailyTemperatureSchema, type DailyTemperature } from "./forecast/daily-temperature.contract.js";
 
 export { bestDaysQuerySchema, bestDaysResponseSchema, type BestDaysQuery, type BestDaysResponse } from "./recommendations/best-days.contract.js";
+
+export { seaConditionLimits, seaConditionKeys, seaConditionsSchema, seaConditionKeySchema, hasSeaConditions, pickSeaConditions, sameSeaConditions, type SeaConditions, type SeaConditionKey } from "./recommendations/sea-conditions.contract.js";
+export { bestDaysQueryParamsSchema } from "./recommendations/best-days.contract.js";

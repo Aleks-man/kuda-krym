@@ -35,8 +35,8 @@ export function rankRecommendationCandidates(
   const recommendations = ranked
     .sort(
       (left, right) =>
-        right.score - left.score ||
-        right.confidencePercent - left.confidencePercent ||
+        (priority === "CUSTOM" ? 0 : right.score - left.score) ||
+        (priority === "CUSTOM" ? 0 : right.confidencePercent - left.confidencePercent) ||
         left.candidate.slug.localeCompare(right.candidate.slug),
     )
     .filter((recommendation, index, recommendations) => {

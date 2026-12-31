@@ -178,3 +178,31 @@ it.each([
   expect(agedScore.confidencePercent).toBeLessThan(freshScore.confidencePercent);
   expect(agedScore.score).toBeLessThan(freshScore.score);
 });
+
+describe("custom limits over a place visit", () => {
+  const hours = () => [createWeatherHour("2026-08-24T09:00", 24, 10, 3), createWeatherHour("2026-08-24T10:00", 26, 20, 7), createWeatherHour("2026-08-24T11:00", 28, 30, 12)];
+  it("checks every complete hour, rather than filtering the displayed average", () => {
+    const result = summarizeCandidateWindows(createBatch(hours()), {...context, conditions: {maxWindSpeedMetersPerSecond: 6}});
+    expect(result.available).toEqual([]);
+    expect(result.failures[0]).toMatchObject({code: "CUSTOM_CONDITIONS_NOT_MET", conditions: ["maxWindSpeedMetersPerSecond"]});
+  });
+  it("accepts inclusive thresholds and excludes the next interval's endpoint", () => {
+    const result = summarizeCandidateWindows(createBatch(hours()), {...context, conditions: {minWaterTemperatureCelsius: 25, maxWindSpeedMetersPerSecond: 7}});
+    expect(result.available).toHaveLength(1);
+    expect(result.available[0]!.hourCount).toBe(2);
+    expect(result.available[0]!.averages.windSpeedMetersPerSecond).toBe(5);
+  });
+  it("does not treat incomplete requested intervals as verified matches", () => {
+    const result = summarizeCandidateWindows(createBatch(hours().slice(0, 1)), {...context, conditions: {minWaterTemperatureCelsius: 24}});
+    expect(result.available).toEqual([]);
+  });
+});
+
+it("keeps a short high-wave peak separate from the average for safety warnings", () => {
+  const batch = createBatch([createWeatherHour("2026-08-24T09:00",26,10,3),createWeatherHour("2026-08-24T10:00",26,10,3)]);
+  const forecast = batch.available[0]!;
+  const peaks = {...batch, available:[{...forecast, marine:{...forecast.marine, hourly:forecast.marine.hourly.map((hour,index) => ({...hour,waveHeightMeters:index === 0 ? 0 : 2}))}}]};
+  const summary = summarizeCandidateWindows(peaks,{...context,conditions:{minWaterTemperatureCelsius:24}}).available[0]!;
+  expect(summary.averages.waveHeightMeters).toBe(1);
+  expect(summary.averages.maximumWaveHeightMeters).toBe(2);
+});

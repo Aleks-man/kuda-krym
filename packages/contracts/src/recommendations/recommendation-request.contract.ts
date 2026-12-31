@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { seaConditionsSchema } from "./sea-conditions.contract.js";
 import { departureLocationSchema } from "./departure-location-search.contract.js";
 
 export const recommendationOriginCodeSchema = z.enum([
@@ -42,8 +43,8 @@ export const recommendationMaxTravelMinutesSchema = z
   .min(30)
   .max(240);
 
-export const recommendationRequestSchema = z
-  .object({
+export const recommendationRequestSchema = seaConditionsSchema
+  .safeExtend({
     origin: recommendationOriginSchema,
     date: recommendationDateSchema,
     time: recommendationTimeSchema,

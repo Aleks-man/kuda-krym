@@ -171,3 +171,10 @@ function createSummary(
     },
   };
 }
+
+it("orders custom matches consistently without ranking by unrequested comfort values", () => {
+  const a = createSummary("a", 0, 0, 5); const z = createSummary("z", 100, 100, 30);
+  const result = rankRecommendationCandidates({available:[z,a],failures:[]},"CUSTOM");
+  expect(result.recommendations.map(item => item.candidate.slug)).toEqual(["a","z"]);
+  expect(result.recommendations[0]!.averages).toEqual(a.averages);
+});

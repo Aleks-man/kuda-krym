@@ -1,5 +1,6 @@
 "use client";
 
+import { WaveWarning } from "../wave-warning/wave-warning";
 import Link from "next/link";
 
 import type { DailyTemperature, ForecastHour, ForecastSunTimes } from "@kuda-krym/contracts";
@@ -99,6 +100,7 @@ export function ForecastTimeline({ initialDate, fromRecommendations, locationNam
         <p aria-label="Просматриваемый день" aria-atomic="true" className={styles.viewedDate} role="status">
           <time dateTime={selectedDay.dateKey}>{formatForecastDateOption(selectedDay.dateKey)}</time>
         </p>
+        {showMarine ? <WaveWarning height={daySummaries.find(day => day.dateKey === selectedDay.dateKey)?.maximumWaveHeightMeters} /> : null}
         {beachWindows.get(selectedDay.dateKey) ? <BestBeachTime value={beachWindows.get(selectedDay.dateKey)!} periodHint={getDayPeriodHint(hours, selectedSunTimes, selectedDay.hours[0]!.time, beachWindows.get(selectedDay.dateKey))} /> : null}
         <div
           aria-label="Почасовой прогноз: прокрутка по времени"

@@ -1,3 +1,5 @@
+import { hasSeaConditions, type SeaConditionKey } from "@kuda-krym/contracts";
+import { getSeaConditionFailures } from "../recommendations/conditions/sea-condition-matcher.js";
 import type {
   BestDaysQuery,
   BestDaysResponse,
@@ -30,7 +32,8 @@ const factorLabels: Record<string, string> = {
 };
 
 // A good average must never hide an uncomfortable or incomplete hour in the visit.
-function suitable(hour: ForecastHour): boolean {
+function suitable(hour: ForecastHour, query: BestDaysQuery): boolean {
+  if (hasSeaConditions(query)) return true;
   return (
     hour.confidence.level !== "LOW" &&
     hour.weather.uvIndex != null &&
@@ -64,7 +67,9 @@ export function findBestDays(
     query,
     data: [],
   };
-  if (!forecast.freshness.sources.marine) return response;
+  const exclusions = new Set<SeaConditionKey>();
+  const custom = hasSeaConditions(query);
+  if (!custom && !forecast.freshness.sources.marine) return response;
   const today = dateKey(now.getTime());
   const lastDay = dateKey(Date.parse(today + "T00:00:00Z") + 6 * 24 * hourMs);
   const window = visitWindows[query.time];
@@ -102,8 +107,11 @@ export function findBestDays(
       const run: ForecastHour[] = [];
       for (let j = i; j < Math.min(i + 3, hours.length); j++) {
         const hour = hours[j]!;
+        const failed = getSeaConditionFailures(hour, query);
+        for (const key of failed) exclusions.add(key);
         if (
-          !suitable(hour) ||
+          failed.length > 0 ||
+          !suitable(hour, query) ||
           (run.length &&
             instant(hour.time) !== instant(run.at(-1)!.time) + hourMs)
         )
@@ -119,12 +127,12 @@ export function findBestDays(
           forecast.freshness,
           now,
         );
-        // Keep the existing priority weights, temperature curve and confidence penalty.
+        // Custom filters use fixed comfort weights; safety and factor scores stay unchanged.
         const ranked = scoreRecommendationCandidate(
           summary,
-          priorities[query.priority],
+          custom ? "CUSTOM" : priorities[query.priority],
         );
-        if (!ranked || ranked.score < 70) continue;
+        if (!ranked || (!custom && ranked.score < 70)) continue;
         const factors = run
           .flatMap((h) => [
             ...h.scores.sea.factors,
@@ -152,9 +160,17 @@ export function findBestDays(
             conditions: {
               airTemperatureCelsius: a.airTemperatureCelsius!,
               seaSurfaceTemperatureCelsius: a.seaSurfaceTemperatureCelsius!,
-              waveHeightMeters: Math.max(
-                ...run.map((h) => h.marine.waveHeightMeters!),
-              ),
+              waveHeightMeters: run.some(
+                (h) => h.marine.waveHeightMeters !== null,
+              )
+                ? Math.max(
+                    ...run.flatMap((h) =>
+                      h.marine.waveHeightMeters === null
+                        ? []
+                        : [h.marine.waveHeightMeters],
+                    ),
+                  )
+                : null,
               windSpeedMetersPerSecond: Math.max(
                 ...run.map((h) => h.weather.windSpeedMetersPerSecond),
               ),
@@ -166,17 +182,18 @@ export function findBestDays(
     const best = choices.sort(
       (a, b) =>
         b.count - a.count ||
-        b.item.score - a.item.score ||
-        b.item.confidencePercent - a.item.confidencePercent ||
+        (!custom ? b.item.score - a.item.score : 0) ||
+        (!custom ? b.item.confidencePercent - a.item.confidencePercent : 0) ||
         a.item.startsAt.localeCompare(b.item.startsAt),
     )[0];
     if (best) response.data.push(best.item);
   }
   response.data.sort(
     (a, b) =>
-      b.score - a.score ||
-      b.confidencePercent - a.confidencePercent ||
+      (!custom ? b.score - a.score : 0) ||
+      (!custom ? b.confidencePercent - a.confidencePercent : 0) ||
       a.startsAt.localeCompare(b.startsAt),
   );
+  if (custom) response.conditionExclusions = [...exclusions];
   return response;
 }

@@ -24,7 +24,7 @@ describe("best days endpoint", () => {
     expect(result.status).toBe(404);
     expect(getForecast).toHaveBeenCalledExactlyOnceWith("yalta", 7);
   });
-  it.each(["priority=unknown", "time=midnight", "time=morning&time=evening"])(
+  it.each(["priority=unknown", "time=midnight", "time=morning&time=evening", "minWaterTemperatureCelsius=40", "minWaveHeightMeters=0.8&maxWaveHeightMeters=0.3", "maxWindSpeedMetersPerSecond=13"])(
     "rejects invalid parameters before requesting forecast: %s",
     async (query) => {
       const { server, getForecast } = app();

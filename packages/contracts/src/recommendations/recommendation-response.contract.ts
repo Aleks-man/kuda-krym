@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { seaConditionsSchema, seaConditionKeySchema } from "./sea-conditions.contract.js";
 import { forecastFreshnessSchema } from "../forecast/forecast-freshness.contract.js";
 import { placeImageSchema } from "../media/place-image.contract.js";
 
@@ -52,6 +53,7 @@ const recommendationItemSchema = z.object({
     airTemperatureCelsius: nullableMeasurement,
     seaSurfaceTemperatureCelsius: nullableMeasurement,
     waveHeightMeters: z.number().nonnegative().nullable(),
+    maximumWaveHeightMeters: z.number().nonnegative().nullable().optional(),
     windSpeedMetersPerSecond: z.number().nonnegative().nullable(),
     precipitationProbabilityPercent: z.number().min(0).max(100).nullable(),
   }),
@@ -73,14 +75,16 @@ export const recommendationResponseSchema = z.object({
       startsAt: z.iso.datetime(),
       endsAt: z.iso.datetime(),
     }),
-    priority: z.enum(["CALM_SEA", "WARM_WATER", "COMFORT"]),
+    priority: z.enum(["CALM_SEA", "WARM_WATER", "COMFORT", "CUSTOM"]),
     maxTravelMinutes: z.number().int().min(30).max(240),
+    conditions: seaConditionsSchema.optional(),
   }),
   meta: z.object({
     candidateCount: z.number().int().nonnegative(),
     recommendationCount: z.number().int().min(0).max(10),
     unavailableCount: z.number().int().nonnegative(),
     timedOut: z.boolean().optional(),
+    conditionExclusions: z.array(seaConditionKeySchema).optional(),
   }),
 });
 

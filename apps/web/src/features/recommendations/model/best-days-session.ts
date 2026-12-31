@@ -1,5 +1,7 @@
+import { getActiveSeaConditions } from "./sea-condition-mode";
 import {
   bestDaysQuerySchema,
+  sameSeaConditions,
   bestDaysResponseSchema,
   type BestDaysQuery,
   type BestDaysResponse,
@@ -14,6 +16,7 @@ let memoryMode: "where" | "when" = "where";
 export type BestDaysSession = {
   place: string;
   query: BestDaysQuery;
+  conditionsEnabled?: boolean;
   result: BestDaysResponse | null;
   resultSavedAt: number | null;
 };
@@ -31,6 +34,7 @@ export function parseBestDaysSession(
       !/^[a-z0-9-]{0,100}$/.test(value.place)
     )
       return null;
+    if (value.conditionsEnabled !== undefined && typeof value.conditionsEnabled !== "boolean") return null;
     const query = bestDaysQuerySchema.parse(value.query);
     const parsed = bestDaysResponseSchema.safeParse(value.result);
     const savedAt = value.resultSavedAt;
@@ -43,12 +47,14 @@ export function parseBestDaysSession(
       parsed.data.location.slug === value.place &&
       parsed.data.query.priority === query.priority &&
       parsed.data.query.time === query.time &&
+      sameSeaConditions(parsed.data.query, getActiveSeaConditions(query, value.conditionsEnabled)) &&
       parsed.data.data.every(
         (day) => day.date >= today && Date.parse(day.endsAt) > now.getTime(),
       )
         ? parsed.data
         : null;
     return {
+      ...(value.conditionsEnabled !== undefined ? { conditionsEnabled: value.conditionsEnabled } : {}),
       place: value.place,
       query,
       result,
