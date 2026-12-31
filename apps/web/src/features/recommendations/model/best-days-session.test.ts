@@ -131,3 +131,14 @@ it("restores ordinary results with custom inputs paused", () => {
  expect(parsed.conditionsEnabled).toBe(false);
  expect(parsed.result).not.toBeNull();
 });
+
+it("restores off-season values and rejects results with a different dry-weather flag", () => {
+  const value = session();
+  const conditions = { minAirTemperatureCelsius: 0, dryWeather: true } as const;
+  const saved = { ...value, query: { ...value.query, ...conditions }, result: { ...value.result, query: { ...value.result.query, ...conditions } } };
+  expect(parseBestDaysSession(JSON.stringify(saved), now)?.result).not.toBeNull();
+  const changed = { ...saved, query: { ...value.query, minAirTemperatureCelsius: 0 } };
+  expect(parseBestDaysSession(JSON.stringify(changed), now)?.result).toBeNull();
+  const paused = { ...saved, conditionsEnabled: false, result: value.result };
+  expect(parseBestDaysSession(JSON.stringify(paused), now)?.result).not.toBeNull();
+});

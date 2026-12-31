@@ -14,3 +14,9 @@ describe("custom conditions mode", () => {
     expect(getActiveSeaConditions({})).toEqual({});
   });
 });
+
+it("pauses and resumes air and dry-weather conditions without losing zero", () => {
+  const conditions = { minAirTemperatureCelsius: 0, dryWeather: true } as const;
+  expect(getActiveSeaConditions(conditions, false)).toEqual({});
+  expect(getActiveSeaConditions(conditions, true)).toEqual(conditions);
+});

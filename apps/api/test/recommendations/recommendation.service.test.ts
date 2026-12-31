@@ -315,3 +315,28 @@ it.each([0, 1, 6])("finds a beach on Crimea day offset %i before UTC midnight", 
   expect(result.recommendations).toHaveLength(1);
   expect(result.recommendations[0]?.hourCount).toBe(6);
 });
+
+describe("weather-only trips when the marine provider is unavailable", () => {
+  function service() {
+    return new RecommendationService({
+      candidateService: { listEligible: vi.fn().mockResolvedValue([createCandidate("walk", 44.5)]) },
+      forecastLoader: new CandidateForecastLoader({
+        weatherProvider: { getForecast: vi.fn(async ({ location }) => createWeatherForecast(location)) },
+        marineProvider: { getForecast: vi.fn().mockRejectedValue(new Error("marine unavailable")) },
+      }),
+      routeLoader: createRouteLoader(), now: () => now,
+    });
+  }
+  it("returns weather-only matches with absent marine measurements", async () => {
+    const result = await service().calculate({ ...request, minAirTemperatureCelsius: 0 });
+    expect(result.context.priority).toBe("CUSTOM");
+    expect(result.recommendations).toHaveLength(1);
+    expect(result.recommendations[0]!.averages.waveHeightMeters).toBeNull();
+    expect(result.recommendations[0]!.freshness.sources.marine).toBeNull();
+  });
+  it.each([{ minWaterTemperatureCelsius: 5 }, { minWaveHeightMeters: 0 }, { maxWaveHeightMeters: 5 }, {}])("still requires marine data for sea filters and ordinary priorities %j", async conditions => {
+    const result = await service().calculate({ ...request, ...conditions });
+    expect(result.recommendations).toEqual([]);
+    expect(result.failures[0]?.code).toBe("FORECAST_UNAVAILABLE");
+  });
+});

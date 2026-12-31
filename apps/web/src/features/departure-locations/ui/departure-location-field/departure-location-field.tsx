@@ -10,7 +10,6 @@ import {
 } from "../../model/departure-location-option";
 import { useDepartureLocationSearch } from "../../model/use-departure-location-search";
 
-const initialOption = getPopularDepartureLocations("Симферополь")[0];
 type FieldValue = { query: string; selected: DepartureLocationOption | null };
 
 export function DepartureLocationField({
@@ -23,8 +22,8 @@ export function DepartureLocationField({
   preserveSelectionOnFocus?: boolean;
 } = {}) {
   const [internalValue, setInternalValue] = useState<FieldValue>({
-    query: initialOption?.label ?? "",
-    selected: initialOption ?? null,
+    query: "",
+    selected: null,
   });
   const current = value ?? internalValue;
   const search = useDepartureLocationSearch(current.query);

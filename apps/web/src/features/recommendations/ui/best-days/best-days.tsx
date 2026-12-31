@@ -1,5 +1,7 @@
 "use client";
 
+import { SearchSubmit } from "../search-submit/search-submit";
+
 import { getActiveSeaConditions } from "../../model/sea-condition-mode";
 import { TimeFields } from "../time-fields/time-fields";
 import { SearchIntro } from "../search-intro/search-intro";
@@ -126,6 +128,7 @@ export function BestDays({ active }: { active: boolean }) {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!place || loading) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -246,9 +249,9 @@ export function BestDays({ active }: { active: boolean }) {
           }}
         />
         <div className={formStyles.footer}>
-          <button type="submit" disabled={loading || !place}>
+          <SearchSubmit loading={loading} hint={!place ? "Выберите город или посёлок из списка — тогда можно будет подобрать дни." : undefined}>
             {loading ? "Сравниваем дни…" : "Найти подходящие дни"}
-          </button>
+          </SearchSubmit>
           <p>
             {hasSeaConditions(activeConditions)
               ? "Найдём минимум 2 часа подряд с заданными параметрами в выбранное время суток. Пустые поля не ограничивают поиск."

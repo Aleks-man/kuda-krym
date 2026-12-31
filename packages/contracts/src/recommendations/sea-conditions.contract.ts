@@ -2,20 +2,27 @@ import { z } from "zod";
 
 // Product controls for leisure search, not regional records or swimming safety limits.
 export const seaConditionLimits = {
+  minAirTemperatureCelsius: { min: -20, max: 35, step: 1 },
   minWaterTemperatureCelsius: { min: 5, max: 32, step: 1 },
   minWaveHeightMeters: { min: 0, max: 5, step: 0.1 },
   maxWaveHeightMeters: { min: 0, max: 5, step: 0.1 },
   maxWindSpeedMetersPerSecond: { min: 1, max: 12, step: 1 },
 } as const;
-export const seaConditionKeys = Object.keys(seaConditionLimits) as Array<
-  keyof typeof seaConditionLimits
->;
+export const seaConditionMeasurementKeys = Object.keys(
+  seaConditionLimits,
+) as Array<keyof typeof seaConditionLimits>;
+export const dryWeatherCriteria = {
+  maxPrecipitationProbabilityPercent: 20,
+} as const;
 export const seaConditionKeySchema = z.enum([
+  "minAirTemperatureCelsius",
   "minWaterTemperatureCelsius",
   "minWaveHeightMeters",
   "maxWaveHeightMeters",
   "maxWindSpeedMetersPerSecond",
+  "dryWeather",
 ]);
+export const seaConditionKeys = seaConditionKeySchema.options;
 const measurement = (key: keyof typeof seaConditionLimits) => {
   const { min, max, step } = seaConditionLimits[key];
   return z
@@ -30,6 +37,8 @@ const measurement = (key: keyof typeof seaConditionLimits) => {
 };
 export const seaConditionsSchema = z
   .object({
+    minAirTemperatureCelsius: measurement("minAirTemperatureCelsius"),
+    dryWeather: z.literal(true).optional(),
     minWaterTemperatureCelsius: measurement("minWaterTemperatureCelsius"),
     minWaveHeightMeters: measurement("minWaveHeightMeters"),
     maxWaveHeightMeters: measurement("maxWaveHeightMeters"),

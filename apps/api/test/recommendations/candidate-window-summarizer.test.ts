@@ -201,8 +201,25 @@ describe("custom limits over a place visit", () => {
 it("keeps a short high-wave peak separate from the average for safety warnings", () => {
   const batch = createBatch([createWeatherHour("2026-08-24T09:00",26,10,3),createWeatherHour("2026-08-24T10:00",26,10,3)]);
   const forecast = batch.available[0]!;
-  const peaks = {...batch, available:[{...forecast, marine:{...forecast.marine, hourly:forecast.marine.hourly.map((hour,index) => ({...hour,waveHeightMeters:index === 0 ? 0 : 2}))}}]};
+  const peaks = {...batch, available:[{...forecast, marine:{...forecast.marine!, hourly:forecast.marine!.hourly.map((hour,index) => ({...hour,waveHeightMeters:index === 0 ? 0 : 2}))}}]};
   const summary = summarizeCandidateWindows(peaks,{...context,conditions:{minWaterTemperatureCelsius:24}}).available[0]!;
   expect(summary.averages.waveHeightMeters).toBe(1);
   expect(summary.averages.maximumWaveHeightMeters).toBe(2);
+});
+
+describe("off-season place visits", () => {
+  const hours = () => [createWeatherHour("2026-08-24T09:00", 0, 80, 3), createWeatherHour("2026-08-24T10:00", 0, 20, 3), createWeatherHour("2026-08-24T11:00", 0, 20, 3)];
+  it("checks precipitation ending at 10 and 11 for a visit from 9 to 11", () => {
+    const data = hours();
+    data[0] = { ...data[0]!, precipitationMillimeters: 2 };
+    const custom = { ...context, conditions: { minAirTemperatureCelsius: 0, dryWeather: true } as const };
+    expect(summarizeCandidateWindows(createBatch(data, false), custom).available).toHaveLength(1);
+    data[2] = { ...data[2]!, precipitationMillimeters: 0.1 };
+    expect(summarizeCandidateWindows(createBatch(data), custom).failures[0]).toMatchObject({ code: "CUSTOM_CONDITIONS_NOT_MET", conditions: expect.arrayContaining(["dryWeather"]) });
+  });
+  it("rejects a missing precipitation endpoint and a cold hour despite a warm average", () => {
+    expect(summarizeCandidateWindows(createBatch(hours().slice(0, 2)), { ...context, conditions: { dryWeather: true } }).available).toEqual([]);
+    const data = hours(); data[0] = { ...data[0]!, temperatureCelsius: 8 }; data[1] = { ...data[1]!, temperatureCelsius: -1 };
+    expect(summarizeCandidateWindows(createBatch(data), { ...context, conditions: { minAirTemperatureCelsius: 0 } }).available).toEqual([]);
+  });
 });

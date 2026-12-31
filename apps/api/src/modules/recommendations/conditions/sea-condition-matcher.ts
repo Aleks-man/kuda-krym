@@ -1,3 +1,4 @@
+import { dryWeatherCriteria } from "@kuda-krym/contracts";
 import type {
   ForecastHour,
   SeaConditionKey,
@@ -8,11 +9,40 @@ import type {
 export function getSeaConditionFailures(
   hour: ForecastHour,
   conditions: SeaConditions,
+  precipitationHour?: ForecastHour,
 ): SeaConditionKey[] {
   const water = hour.marine.seaSurfaceTemperatureCelsius;
   const wave = hour.marine.waveHeightMeters;
   const wind = hour.weather.windSpeedMetersPerSecond;
   const failed: SeaConditionKey[] = [];
+  if (
+    conditions.minAirTemperatureCelsius !== undefined &&
+    (!Number.isFinite(hour.weather.temperatureCelsius) ||
+      hour.weather.temperatureCelsius < conditions.minAirTemperatureCelsius)
+  )
+    failed.push("minAirTemperatureCelsius");
+  // Hourly precipitation describes the preceding hour, so a visit hour uses
+  // the following timestamp. Missing interval data cannot confirm dry weather.
+  if (conditions.dryWeather) {
+    const weather = precipitationHour?.weather;
+    if (
+      !weather ||
+      weather.precipitationMillimeters !== 0 ||
+      !Number.isFinite(weather.precipitationProbabilityPercent) ||
+      weather.precipitationProbabilityPercent >
+        dryWeatherCriteria.maxPrecipitationProbabilityPercent ||
+      weather.precipitationProbabilityPercent < 0 ||
+      (weather.weatherCode != null && weather.weatherCode >= 51) ||
+      [
+        weather.rainMillimeters,
+        weather.showersMillimeters,
+        weather.snowfallCentimeters,
+      ].some(
+        (amount) => amount != null && (!Number.isFinite(amount) || amount > 0),
+      )
+    )
+      failed.push("dryWeather");
+  }
   if (
     conditions.minWaterTemperatureCelsius !== undefined &&
     (water === null ||

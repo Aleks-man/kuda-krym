@@ -213,3 +213,9 @@ it("ignores old priorities for custom conditions while preserving the selected d
   expect(contexts[1]).toEqual(contexts[0]); expect(contexts[2]).toEqual(contexts[0]);
   expect(contexts[0]!.visitWindow.startsAt).toBe("2026-08-21T05:00:00.000Z");
 });
+
+it("activates custom matching for a zero air threshold without a dry-weather flag", () => {
+  const context = normalizeRecommendationRequest({ origin: "yalta", date: "2026-08-21", time: "morning", priority: "warm_water", maxTravelMinutes: 90, minAirTemperatureCelsius: 0 }, now);
+  expect(context.priority).toBe("CUSTOM");
+  expect(context.conditions).toEqual({ minAirTemperatureCelsius: 0 });
+});

@@ -24,7 +24,7 @@ export function SearchIntro({ mode }: { mode: keyof typeof introductions }) {
       <h2 id={intro.id}>{intro.title}</h2>
       <span>
         {intro.description} Выберите приоритет или задайте свои условия:
-        температуру воды, волны и ветер.
+        температуру воздуха и воды, волны, ветер и осадки.
       </span>
     </div>
   );

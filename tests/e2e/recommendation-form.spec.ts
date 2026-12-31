@@ -12,6 +12,17 @@ test("submits preferences and shows a recommendation", async ({ page }) => {
 
   await page.goto("/");
 
+  await expect(page.getByRole("combobox", { name: "Откуда выезжаем" })).toHaveValue("");
+  await expect(page.locator('#preferences input[name="origin"]')).toHaveValue("");
+  const search = page.getByRole("button", { name: "Подобрать пляж", exact: true });
+  await expect(search).toBeDisabled();
+  await expect(search).toHaveCSS("cursor", "default");
+  await search.focus();
+  await expect(page.getByRole("tooltip")).toHaveText("Выберите город или посёлок отправления из списка — тогда можно будет подобрать пляж.");
+  await search.press("Enter");
+  expect(submittedRequest).toBeUndefined();
+  await search.press("Escape");
+  await expect(page.getByRole("tooltip")).toBeHidden();
   await page.getByRole("combobox", { name: "Откуда выезжаем" }).fill("Ялта");
   await page.getByRole("option", { name: /^Ялта/ }).first().click();
   await page

@@ -6,6 +6,9 @@ export function describeSeaConditionExclusions(
 ): string | null {
   if (!keys?.length || !conditions) return null;
   const descriptions: Record<SeaConditionKey, string> = {
+    minAirTemperatureCelsius:
+      "воздух не холоднее " + conditions.minAirTemperatureCelsius + " °C",
+    dryWeather: "без осадков",
     minWaterTemperatureCelsius:
       "вода не холоднее " + conditions.minWaterTemperatureCelsius + " °C",
     minWaveHeightMeters:

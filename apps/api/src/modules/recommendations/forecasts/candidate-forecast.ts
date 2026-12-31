@@ -5,7 +5,7 @@ import type { RecommendationCandidate } from "../candidates/recommendation-candi
 export type CandidateForecast = Readonly<{
   candidate: RecommendationCandidate;
   weather: WeatherForecast;
-  marine: MarineForecast;
+  marine: MarineForecast | null;
 }>;
 
 export type CandidateForecastFailure = Readonly<{
