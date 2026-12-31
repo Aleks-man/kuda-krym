@@ -143,7 +143,7 @@ for (const width of [320, 428, 1000, 1280]) {
       });
       await where.click();
       await expect(
-        page.getByRole("button", { name: "Подобрать пляж", exact: true }),
+        page.getByRole("button", { name: "Подобрать место", exact: true }),
       ).toBeVisible();
       await when.click();
       await expect(

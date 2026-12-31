@@ -184,6 +184,7 @@
   font-weight: 700;
   cursor: pointer;
 }
+.parameter input[type="number"][data-selected="true"],
 .dryOption:has(input:checked) {
   border-color: var(--accent-strong);
   background: #edf8f3;

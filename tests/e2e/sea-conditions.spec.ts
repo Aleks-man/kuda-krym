@@ -91,7 +91,7 @@ for (const width of [320, 428, 1280]) {
       if (width === 428) {
         await whereDetails.locator("summary").click();
         await where
-          .getByRole("button", { name: "Подобрать пляж", exact: true })
+          .getByRole("button", { name: "Подобрать место", exact: true })
           .click();
         await expect(
           page.getByRole("heading", { name: "Куда лучше поехать к морю" }),
@@ -118,7 +118,7 @@ for (const width of [320, 428, 1280]) {
         whereDetails.locator('input[name="minWaterTemperatureCelsius"]'),
       ).toBeDisabled();
       await where
-        .getByRole("button", { name: "Подобрать пляж", exact: true })
+        .getByRole("button", { name: "Подобрать место", exact: true })
         .click();
       await expect(
         page.getByRole("heading", { name: "Куда лучше поехать к морю" }),
@@ -133,7 +133,7 @@ for (const width of [320, 428, 1280]) {
         where.getByRole("radio", { name: "Спокойное море", exact: true }),
       ).toBeDisabled();
       await where
-        .getByRole("button", { name: "Подобрать пляж", exact: true })
+        .getByRole("button", { name: "Подобрать место", exact: true })
         .click();
       await expect(
         page.getByRole("heading", { name: "Варианты по вашим условиям" }),
@@ -614,7 +614,7 @@ for (const mode of ["where", "when"] as const) {
         await place.press("Enter");
       }
       const submit = panel.getByRole("button", {
-        name: mode === "where" ? "Подобрать пляж" : "Найти подходящие дни",
+        name: mode === "where" ? "Подобрать место" : "Найти подходящие дни",
         exact: true,
       });
       await submit.click();
@@ -673,7 +673,7 @@ test("keeps simultaneous searches independent without scrolling to a hidden resu
     .click();
   await where.getByRole("option", { name: /Завтра/ }).click();
   await where
-    .getByRole("button", { name: "Подобрать пляж", exact: true })
+    .getByRole("button", { name: "Подобрать место", exact: true })
     .click();
   await pending;
   const whenTab = page.getByRole("tab", { name: "Когда поехать", exact: true });
@@ -790,7 +790,7 @@ for (const width of [320, 428, 1280]) {
         .click();
       await where.getByRole("option", { name: /Завтра/ }).click();
       await where
-        .getByRole("button", { name: "Подобрать пляж", exact: true })
+        .getByRole("button", { name: "Подобрать место", exact: true })
         .click();
       await expect(
         where.getByRole("heading", { name: "Варианты по вашим условиям" }),
@@ -804,7 +804,7 @@ for (const width of [320, 428, 1280]) {
       expect(submitted).not.toHaveProperty("maxWindSpeedMetersPerSecond");
       await whereDetails.locator("summary").click();
       await where
-        .getByRole("button", { name: "Подобрать пляж", exact: true })
+        .getByRole("button", { name: "Подобрать место", exact: true })
         .click();
       await expect(
         where.getByRole("heading", { name: "Куда лучше поехать к морю" }),

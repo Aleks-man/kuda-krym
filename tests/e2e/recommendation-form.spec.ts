@@ -14,11 +14,11 @@ test("submits preferences and shows a recommendation", async ({ page }) => {
 
   await expect(page.getByRole("combobox", { name: "Откуда выезжаем" })).toHaveValue("");
   await expect(page.locator('#preferences input[name="origin"]')).toHaveValue("");
-  const search = page.getByRole("button", { name: "Подобрать пляж", exact: true });
+  const search = page.getByRole("button", { name: "Подобрать место", exact: true });
   await expect(search).toBeDisabled();
   await expect(search).toHaveCSS("cursor", "default");
   await search.focus();
-  await expect(page.getByRole("tooltip")).toHaveText("Выберите город или посёлок отправления из списка — тогда можно будет подобрать пляж.");
+  await expect(page.getByRole("tooltip")).toHaveText("Выберите город или посёлок отправления из списка — тогда можно будет подобрать место.");
   await search.press("Enter");
   expect(submittedRequest).toBeUndefined();
   await search.press("Escape");
@@ -40,7 +40,7 @@ test("submits preferences and shows a recommendation", async ({ page }) => {
       preferences.getByRole("radio", { name: new RegExp(choice) }),
     ).toBeChecked();
   }
-  await page.getByRole("button", { name: "Подобрать пляж" }).click();
+  await page.getByRole("button", { name: "Подобрать место" }).click();
 
   await expect(
     page.getByRole("heading", { level: 4, name: "Ялта" }),
@@ -65,7 +65,7 @@ test("submits the seventh day selected from the date dropdown", async ({ page })
   await page.getByRole("combobox", { name: "Дата поездки" }).click();
   await expect(page.getByRole("option")).toHaveCount(7);
   await page.getByRole("option", { name: "6 октября (вторник)", exact: true }).click();
-  await page.getByRole("button", { name: "Подобрать пляж" }).click();
+  await page.getByRole("button", { name: "Подобрать место" }).click();
   await expect.poll(() => submitted?.date).toBe("2026-10-06");
   await page.unrouteAll({ behavior: "wait" });
 });
@@ -84,12 +84,12 @@ test("explains partial and empty timeout results without claiming no beaches mat
   await page.getByRole("option", { name: /^Ялта/ }).first().click();
   await page.getByRole("combobox", { name: "Дата поездки" }).click();
   await page.getByRole("option", { name: /^Завтра,/ }).click();
-  await page.getByRole("button", { name: "Подобрать пляж" }).click();
+  await page.getByRole("button", { name: "Подобрать место" }).click();
   await expect(page.getByText(/Не успели проверить все пляжи/)).toBeVisible();
   await expect(page.getByRole("heading", { level: 4, name: "Ялта" })).toBeVisible();
 
   empty = true;
-  await page.getByRole("button", { name: "Подобрать пляж" }).click();
+  await page.getByRole("button", { name: "Подобрать место" }).click();
   await expect(page.getByText("Не успели завершить проверку пляжей. Попробуйте повторить подбор.")).toBeVisible();
   await expect(page.getByText(/Для этих условий подходящих пляжей пока нет/)).toHaveCount(0);
 });
@@ -130,7 +130,7 @@ test("shows stale data warnings and source timestamps in cards and alternatives"
   await page.getByRole("option", { name: /^Ялта/ }).first().click();
   await page.getByRole("combobox", { name: "Дата поездки" }).click();
   await page.getByRole("option", { name: /^Завтра,/ }).click();
-  await page.getByRole("button", { name: "Подобрать пляж" }).click();
+  await page.getByRole("button", { name: "Подобрать место" }).click();
   const notes = page.getByRole("note", { name: "Свежесть прогноза" });
   await expect(notes).toHaveCount(3);
   await expect(notes.first()).toContainText("Прогноз устарел");
@@ -152,7 +152,7 @@ test("shows stale data warnings and source timestamps in cards and alternatives"
     ["COMFORT", "Воздух 27 °C · Ветер 2.8 м/с · Вероятность осадков 5 %"],
   ] as const) {
     priority = nextPriority;
-    await page.getByRole("button", { name: "Подобрать пляж" }).click();
+    await page.getByRole("button", { name: "Подобрать место" }).click();
     await expect(alternative).toContainText(expected);
   }
   await expect(alternative.getByTitle("Средние значения за выбранное время поездки")).not.toContainText("устаревшие данные");

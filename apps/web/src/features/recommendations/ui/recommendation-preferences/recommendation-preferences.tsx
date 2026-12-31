@@ -245,10 +245,10 @@ function RecommendationPreferencesForm({ restored, persist, active }: { restored
         <div className={styles.footer}>
           <SearchSubmit
             loading={isLoading}
-            hint={!draft.origin ? "Выберите город или посёлок отправления из списка — тогда можно будет подобрать пляж." : undefined}
+            hint={!draft.origin ? "Выберите город или посёлок отправления из списка — тогда можно будет подобрать место." : undefined}
             describedBy={error ? "recommendation-error" : "recommendation-help"}
           >
-            {isLoading ? "Сравниваем условия…" : "Подобрать пляж"}
+            {isLoading ? "Сравниваем условия…" : "Подобрать место"}
           </SearchSubmit>
           <p id="recommendation-help">
             {hasSeaConditions(activeConditions) ? "Проверим заданные параметры в выбранный день и время. Пустые поля не ограничивают поиск." : "Подберём подходящие варианты с учётом прогноза погоды, состояния моря и ваших приоритетов."}

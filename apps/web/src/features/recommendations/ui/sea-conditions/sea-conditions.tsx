@@ -148,6 +148,7 @@ export function SeaConditionsFields({
                     max={seaConditionLimits[key].max}
                     step={seaConditionLimits[key].step}
                     value={value[key] ?? ""}
+                    data-selected={value[key] !== undefined}
                     placeholder="Не задано"
                     onChange={(event) => update(key, event.target.value)}
                     aria-labelledby={id + key + "-label"}

@@ -32,7 +32,7 @@ test("tracks production page transitions once and recommendation goals without c
   await page.getByRole("option", { name: /^Ялта/ }).first().click();
   await page.getByRole("combobox", { name: "Дата поездки" }).click();
   await page.getByRole("option", { name: /^Завтра,/ }).click();
-  await page.getByRole("button", { name: "Подобрать пляж" }).click();
+  await page.getByRole("button", { name: "Подобрать место" }).click();
   await expect(page.getByRole("heading", { level: 4, name: "Ялта" })).toBeVisible();
   const goals = (await calls()).filter(call => call[1] === "reachGoal").map(call => call[2]);
   expect(goals).toEqual(["recommendation_submit", "recommendation_results"]);
@@ -46,7 +46,7 @@ test("does not load analytics on localhost", async ({ page }) => {
     return route.abort();
   });
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Подобрать пляж" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Подобрать место" })).toBeVisible();
   expect(await page.evaluate(() => Boolean((window as Window & { ym?: unknown }).ym))).toBe(false);
   expect(requests).toEqual([]);
 });
