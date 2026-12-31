@@ -1,11 +1,13 @@
 "use client";
 
 import { SeaConditionsIcon } from "./sea-conditions-icon";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { getSeaConditionError } from "../../model/sea-condition-validation";
 import {
   dryWeatherCriteria,
   pickSeaConditions,
   seaConditionKeys,
+  seaConditionMeasurementKeys,
   seaConditionLimits,
   type SeaConditions,
   type SeaConditionKey,
@@ -28,14 +30,29 @@ export function SeaConditionsFields({
   enabled,
   onEnabledChange,
   disabled = false,
+  onValidityChange,
 }: {
   enabled: boolean;
   onEnabledChange: (enabled: boolean) => void;
   value: SeaConditions;
   onChange: (value: SeaConditions) => void;
   disabled?: boolean;
+  onValidityChange?: (valid: boolean) => void;
 }) {
   const id = useId();
+  const [badInputs, setBadInputs] = useState<
+    Partial<Record<keyof typeof seaConditionLimits, boolean>>
+  >({});
+  const errors = Object.fromEntries(
+    seaConditionMeasurementKeys.map((key) => [
+      key,
+      getSeaConditionError(key, value[key], badInputs[key]),
+    ]),
+  ) as Partial<Record<keyof typeof seaConditionLimits, string>>;
+  const valid = !enabled || !Object.values(errors).some(Boolean);
+  useEffect(() => {
+    onValidityChange?.(valid);
+  }, [valid, onValidityChange]);
   const selected = seaConditionKeys.filter(
     (key) => value[key] !== undefined,
   ).length;
@@ -150,20 +167,41 @@ export function SeaConditionsFields({
                     value={value[key] ?? ""}
                     data-selected={value[key] !== undefined}
                     placeholder="Не задано"
-                    onChange={(event) => update(key, event.target.value)}
+                    onInput={(event) => {
+                      const badInput = event.currentTarget.validity.badInput;
+                      const raw = event.currentTarget.value;
+                      setBadInputs((previous) => ({
+                        ...previous,
+                        [key]: badInput,
+                      }));
+                      update(key, raw);
+                    }}
+                    aria-invalid={enabled && errors[key] ? true : undefined}
                     aria-labelledby={id + key + "-label"}
                     aria-describedby={id + key + "-range"}
                   />
                 </span>
-                <small id={id + key + "-range"} className={styles.range}>
-                  {seaConditionLimits[key].min.toLocaleString("ru")}–
-                  {seaConditionLimits[key].max.toLocaleString("ru")}{" "}
-                  {key === "minWaterTemperatureCelsius" ||
-                  key === "minAirTemperatureCelsius"
-                    ? "°C"
-                    : key === "maxWindSpeedMetersPerSecond"
-                      ? "м/с"
-                      : "м"}
+                <small
+                  id={id + key + "-range"}
+                  className={
+                    enabled && errors[key] ? styles.fieldError : styles.range
+                  }
+                  aria-live="polite"
+                >
+                  {enabled && errors[key] ? (
+                    errors[key]
+                  ) : (
+                    <>
+                      {seaConditionLimits[key].min.toLocaleString("ru")}–
+                      {seaConditionLimits[key].max.toLocaleString("ru")}{" "}
+                      {key === "minWaterTemperatureCelsius" ||
+                      key === "minAirTemperatureCelsius"
+                        ? "°C"
+                        : key === "maxWindSpeedMetersPerSecond"
+                          ? "м/с"
+                          : "м"}
+                    </>
+                  )}
                 </small>
               </label>
             ),
@@ -176,8 +214,11 @@ export function SeaConditionsFields({
         <button
           className={styles.reset}
           type="button"
-          disabled={selected === 0}
-          onClick={() => onChange({})}
+          disabled={selected === 0 && !Object.values(badInputs).some(Boolean)}
+          onClick={() => {
+            setBadInputs({});
+            onChange({});
+          }}
         >
           Сбросить параметры
         </button>

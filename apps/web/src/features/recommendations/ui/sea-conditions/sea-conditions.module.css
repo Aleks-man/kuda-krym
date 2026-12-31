@@ -199,3 +199,19 @@
   margin: 0;
   accent-color: var(--accent-strong);
 }
+
+.parameter input[type="number"][aria-invalid="true"] {
+  border-color: #a63e36;
+  background: #fff3f1;
+}
+.parameter input[type="number"][aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 4px rgb(166 62 54 / 10%);
+}
+.fieldError {
+  display: block;
+  margin-top: 6px;
+  padding-inline: 13px;
+  color: #963c35;
+  font-size: 12px;
+  line-height: 1.5;
+}

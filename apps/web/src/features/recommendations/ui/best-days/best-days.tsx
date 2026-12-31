@@ -77,6 +77,7 @@ export function BestDays({ active }: { active: boolean }) {
   );
   const [conditionsEnabled, setConditionsEnabled] = useState(restored?.conditionsEnabled ?? hasSeaConditions(restored?.query ?? {}));
   const activeConditions = getActiveSeaConditions(query, conditionsEnabled);
+  const [conditionsValid, setConditionsValid] = useState(true);
   const [result, setResult] = useState<BestDaysResponse | null>(
     restored?.result ?? null,
   );
@@ -128,7 +129,7 @@ export function BestDays({ active }: { active: boolean }) {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!place || loading) return;
+    if (!place || loading || !conditionsValid || !event.currentTarget.checkValidity()) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -235,6 +236,7 @@ export function BestDays({ active }: { active: boolean }) {
           }}
         />
         <SeaConditionsFields
+          onValidityChange={setConditionsValid}
           enabled={conditionsEnabled}
           onEnabledChange={enabled => { clearResult(); setConditionsEnabled(enabled); }}
           value={query}
@@ -249,7 +251,7 @@ export function BestDays({ active }: { active: boolean }) {
           }}
         />
         <div className={formStyles.footer}>
-          <SearchSubmit loading={loading} hint={!place ? "Выберите город или посёлок из списка — тогда можно будет подобрать дни." : undefined}>
+          <SearchSubmit loading={loading} hint={!place ? "Выберите город или посёлок из списка — тогда можно будет подобрать дни." : !conditionsValid ? "Исправьте отмеченные параметры в блоке «Свои условия»." : undefined}>
             {loading ? "Сравниваем дни…" : "Найти подходящие дни"}
           </SearchSubmit>
           <p>
