@@ -11,6 +11,7 @@ test("submits preferences and shows a recommendation", async ({ page }) => {
   });
 
   await page.goto("/");
+  await expect(page.getByRole("tab").first()).toBeEnabled();
 
   await expect(page.getByRole("combobox", { name: "Откуда выезжаем" })).toHaveValue("");
   await expect(page.locator('#preferences input[name="origin"]')).toHaveValue("");

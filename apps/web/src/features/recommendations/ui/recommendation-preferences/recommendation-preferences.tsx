@@ -130,6 +130,7 @@ function RecommendationPreferencesForm({ restored, persist, active }: { restored
   });
   const [result, setResult] = useState<RecommendationResponse | null>(restored?.result ?? null);
   const [resultSavedAt, setResultSavedAt] = useState<number | null>(restored?.resultSavedAt ?? null);
+  const [conditionsValid, setConditionsValid] = useState(true);
   const conditionsEnabled = draft.conditionsEnabled ?? hasSeaConditions(draft.conditions ?? {});
   const activeConditions = getActiveSeaConditions(draft.conditions ?? {}, conditionsEnabled);
   const selectedDate = draft.date;
@@ -180,7 +181,7 @@ function RecommendationPreferencesForm({ restored, persist, active }: { restored
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.origin || isLoading) return;
+    if (!draft.origin || isLoading || !conditionsValid || !event.currentTarget.checkValidity()) return;
     pendingRequest.current?.abort();
     const controller = new AbortController();
     pendingRequest.current = controller;
@@ -241,11 +242,11 @@ function RecommendationPreferencesForm({ restored, persist, active }: { restored
 
         <PriorityFields value={draft.priority} conditions={activeConditions} name="priority" onChange={priority => updateDraft({ priority })} />
 
-        <SeaConditionsFields enabled={conditionsEnabled} onEnabledChange={conditionsEnabled => updateDraft({ conditionsEnabled })} value={draft.conditions ?? {}} disabled={isLoading} onChange={conditions => updateDraft({ conditions })} />
+        <SeaConditionsFields onValidityChange={setConditionsValid} enabled={conditionsEnabled} onEnabledChange={conditionsEnabled => updateDraft({ conditionsEnabled })} value={draft.conditions ?? {}} disabled={isLoading} onChange={conditions => updateDraft({ conditions })} />
         <div className={styles.footer}>
           <SearchSubmit
             loading={isLoading}
-            hint={!draft.origin ? "Выберите город или посёлок отправления из списка — тогда можно будет подобрать место." : undefined}
+            hint={!draft.origin ? "Выберите город или посёлок отправления из списка — тогда можно будет подобрать место." : !conditionsValid ? "Исправьте отмеченные параметры в блоке «Свои условия»." : undefined}
             describedBy={error ? "recommendation-error" : "recommendation-help"}
           >
             {isLoading ? "Сравниваем условия…" : "Подобрать место"}
