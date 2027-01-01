@@ -1,6 +1,6 @@
 import type { RecommendationRequest } from "@kuda-krym/contracts";
 
-import { isInsideCrimeaSearchArea } from "../../departure-locations/crimea-search-area.js";
+import { isInsideCrimeaSearchArea } from "@kuda-krym/contracts";
 import type { RecommendationOrigin } from "./recommendation-context.js";
 import { UnsupportedRecommendationOriginError } from "./recommendation-context.error.js";
 import { recommendationOrigins } from "./recommendation-origin.config.js";

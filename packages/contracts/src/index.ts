@@ -130,3 +130,5 @@ export { bestDaysQuerySchema, bestDaysResponseSchema, type BestDaysQuery, type B
 
 export { dryWeatherCriteria, seaConditionMeasurementKeys, seaConditionLimits, seaConditionKeys, seaConditionsSchema, seaConditionKeySchema, hasSeaConditions, pickSeaConditions, sameSeaConditions, type SeaConditions, type SeaConditionKey } from "./recommendations/sea-conditions.contract.js";
 export { bestDaysQueryParamsSchema } from "./recommendations/best-days.contract.js";
+
+export { crimeaSearchBoundingBox, isInsideCrimeaSearchArea } from "./recommendations/crimea-search-area.js";

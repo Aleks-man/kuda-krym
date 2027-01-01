@@ -15,6 +15,7 @@
 ## Устройство и качество
 
 - [Источники данных и работа сервиса](./reference/operations.md).
+- [Определение места отправления](./development/current-location.md).
 - [Производительность интерфейса](./development/web-performance.md).
 - [Проверка зависимостей](./development/dependency-security.md).
 - [Браузерные сценарии](../tests/e2e/README.md).

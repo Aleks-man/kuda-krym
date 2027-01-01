@@ -1,6 +1,6 @@
 import type { DepartureLocation } from "@kuda-krym/contracts";
 
-import { isInsideCrimeaSearchArea } from "../crimea-search-area.js";
+import { isInsideCrimeaSearchArea } from "@kuda-krym/contracts";
 import type { PhotonFeature } from "./photon-response.schema.js";
 
 const crimeaRegionPattern = /крым|крим|crimea|севастопол|sevastopol/i;

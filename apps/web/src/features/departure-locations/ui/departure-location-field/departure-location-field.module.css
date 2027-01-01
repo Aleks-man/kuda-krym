@@ -1,0 +1,15 @@
+.field {
+  min-width: 0;
+}
+.message {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.message:empty {
+  display: none;
+}
+.message[data-error="true"] {
+  color: #963c35;
+}
