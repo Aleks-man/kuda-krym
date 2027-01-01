@@ -2,7 +2,7 @@ import type { DepartureLocation } from "@kuda-krym/contracts";
 
 import { createFetchWithTimeout } from "../../../shared/http/fetch-with-timeout.js";
 import type { DepartureLocationProvider } from "../departure-location.provider.js";
-import { crimeaSearchBoundingBox } from "../crimea-search-area.js";
+import { crimeaSearchBoundingBox } from "@kuda-krym/contracts";
 import { mapPhotonFeatures } from "./photon.mapper.js";
 import { photonResponseSchema } from "./photon-response.schema.js";
 

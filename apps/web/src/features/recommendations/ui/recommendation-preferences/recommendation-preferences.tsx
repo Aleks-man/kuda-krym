@@ -218,7 +218,6 @@ function RecommendationPreferencesForm({ restored, persist, active }: { restored
           <DepartureLocationField
             value={{ query: draft.originQuery, selected: draft.origin }}
             onChange={({ query, selected }) => updateDraft({ originQuery: query, origin: selected })}
-            preserveSelectionOnFocus={restored !== null}
           />
 
           <TravelTimeField value={draft.maxTravelMinutes} onChange={(maxTravelMinutes) => updateDraft({ maxTravelMinutes })} />

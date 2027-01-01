@@ -18,7 +18,6 @@ type LocationSearchFieldProps = {
   selectedValue: string;
   options: readonly LocationSearchOption[];
   status?: "idle" | "loading" | "error" | "success";
-  clearOnFirstFocus?: boolean;
   onQueryChange: (query: string) => void;
   onSelect: (option: LocationSearchOption) => void;
 };
@@ -31,13 +30,11 @@ export function LocationSearchField({
   selectedValue,
   options,
   status = "success",
-  clearOnFirstFocus = false,
   onQueryChange,
   onSelect,
 }: LocationSearchFieldProps) {
   const inputId = useId();
   const listboxId = useId();
-  const shouldClearInitialOrigin = useRef(clearOnFirstFocus);
   const [isOpen, setIsOpen] = useState(false);
   const fieldRef = useRef<HTMLDivElement>(null);
   useDismissOnOutsidePointer(fieldRef, isOpen, () => setIsOpen(false));
@@ -97,15 +94,7 @@ export function LocationSearchField({
             setIsOpen(true);
             setActiveIndex(0);
           }}
-          onFocus={() => {
-            setIsOpen(true);
-
-            if (shouldClearInitialOrigin.current) {
-              shouldClearInitialOrigin.current = false;
-              onQueryChange("");
-              setActiveIndex(0);
-            }
-          }}
+          onFocus={() => setIsOpen(true)}
           onClick={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
