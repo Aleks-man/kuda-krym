@@ -18,15 +18,20 @@ type CachedDepartureLocationProviderOptions = Readonly<{
   onCacheError?: CacheErrorHandler;
 }>;
 
-export class CachedDepartureLocationProvider
-  implements DepartureLocationProvider
-{
+export class CachedDepartureLocationProvider implements DepartureLocationProvider {
   private readonly coalescer: RequestCoalescer;
 
   public constructor(
     private readonly options: CachedDepartureLocationProviderOptions,
   ) {
     this.coalescer = options.coalescer ?? new InMemoryRequestCoalescer();
+  }
+
+  public async reverse(
+    latitude: number,
+    longitude: number,
+  ): Promise<string | null> {
+    return this.options.provider.reverse?.(latitude, longitude) ?? null;
   }
 
   public async search(query: string): Promise<readonly DepartureLocation[]> {

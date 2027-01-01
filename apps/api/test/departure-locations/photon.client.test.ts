@@ -13,7 +13,9 @@ describe("PhotonClient", () => {
   it("searches settlement layers inside Crimea and maps results", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(new Response(JSON.stringify(response), { status: 200 }));
+      .mockResolvedValue(
+        new Response(JSON.stringify(response), { status: 200 }),
+      );
     const client = new PhotonClient({
       fetch: fetchMock,
       baseUrl: "https://photon.example.test/",
@@ -51,9 +53,11 @@ describe("PhotonClient", () => {
         feature("Симферополь", 34.1, 44.95, "Крым"),
       ],
     };
-    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
-      new Response(JSON.stringify(payload), { status: 200 }),
-    );
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(
+        async () => new Response(JSON.stringify(payload), { status: 200 }),
+      );
     const client = new PhotonClient({ fetch: fetchMock });
 
     const locations = await client.search(" СИМФ ");
@@ -70,9 +74,9 @@ describe("PhotonClient", () => {
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(null, { status: 503 }));
 
-    await expect(new PhotonClient({ fetch: fetchMock }).search("Саки")).rejects.toThrow(
-      "Photon returned status 503",
-    );
+    await expect(
+      new PhotonClient({ fetch: fetchMock }).search("Саки"),
+    ).rejects.toThrow("Photon returned status 503");
   });
 
   it("keeps a settlement classified as a district and drops a boundary", async () => {
@@ -112,7 +116,9 @@ describe("PhotonClient", () => {
     };
     const fetchMock = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(new Response(JSON.stringify(payload), { status: 200 }));
+      .mockResolvedValue(
+        new Response(JSON.stringify(payload), { status: 200 }),
+      );
 
     const locations = await new PhotonClient({ fetch: fetchMock }).search(
       "Первомайское",
@@ -158,3 +164,59 @@ function photonFeature(
     },
   };
 }
+
+describe("Photon reverse geocoding", () => {
+  it("requests Russian names for exact coordinates", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          features: [feature("Николаевка", 33.614, 44.966, "Крым")],
+        }),
+      ),
+    );
+    const client = new PhotonClient({ fetch: fetchMock });
+    expect(await client.reverse(44.966123, 33.614456)).toBe("Николаевка");
+    const url = fetchMock.mock.calls[0]![0] as URL;
+    expect(url.pathname).toBe("/reverse");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      lat: "44.966123",
+      lon: "33.614456",
+      lang: "ru",
+      limit: "1",
+      radius: "1",
+    });
+  });
+  it("reports reverse provider failures", async () => {
+    const client = new PhotonClient({
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response("", { status: 503 })),
+    });
+    await expect(client.reverse(44.966, 33.614)).rejects.toThrow("503");
+  });
+});
+
+it("uses local Russian names when the public Photon does not support lang=ru", async () => {
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ lang: [{ message: "Language is not supported" }] }),
+        { status: 400 },
+      ),
+    )
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          features: [feature("Николаевка", 33.614, 44.966, "Крым")],
+        }),
+      ),
+    );
+  expect(
+    await new PhotonClient({ fetch: fetchMock }).reverse(44.966, 33.614),
+  ).toBe("Николаевка");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect((fetchMock.mock.calls[1]![0] as URL).searchParams.has("lang")).toBe(
+    false,
+  );
+});

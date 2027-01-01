@@ -132,3 +132,5 @@ export { dryWeatherCriteria, seaConditionMeasurementKeys, seaConditionLimits, se
 export { bestDaysQueryParamsSchema } from "./recommendations/best-days.contract.js";
 
 export { crimeaSearchBoundingBox, isInsideCrimeaSearchArea } from "./recommendations/crimea-search-area.js";
+
+export { departureLocationReverseQuerySchema, departureLocationReverseResponseSchema } from "./recommendations/departure-location-reverse.contract.js";

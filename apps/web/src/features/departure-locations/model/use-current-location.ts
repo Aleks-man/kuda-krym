@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+
+import { reverseDepartureLocation } from "../api/reverse-departure-location";
 import {
   createCurrentLocation,
   currentLocationError,
@@ -7,6 +9,7 @@ import type { DepartureLocationOption } from "./departure-location-option";
 
 export function useCurrentLocation() {
   const requestId = useRef(0);
+  const lookup = useRef<AbortController | null>(null);
   const [state, setState] = useState({
     loading: false,
     error: null as string | null,
@@ -14,14 +17,17 @@ export function useCurrentLocation() {
   useEffect(
     () => () => {
       requestId.current++;
+      lookup.current?.abort();
     },
     [],
   );
   function cancel() {
     requestId.current++;
+    lookup.current?.abort();
     setState({ loading: false, error: null });
   }
   function locate(onSelect: (option: DepartureLocationOption) => void) {
+    lookup.current?.abort();
     const id = ++requestId.current;
     function fail(message: string) {
       if (id === requestId.current)
@@ -40,7 +46,7 @@ export function useCurrentLocation() {
     setState({ loading: true, error: null });
     try {
       navigator.geolocation.getCurrentPosition(
-        (position) => {
+        async (position) => {
           if (id !== requestId.current) return;
           let option: DepartureLocationOption;
           try {
@@ -51,6 +57,27 @@ export function useCurrentLocation() {
             );
             return;
           }
+          const controller = new AbortController();
+          lookup.current = controller;
+          const timeout = setTimeout(() => controller.abort(), 5000);
+          try {
+            const name = await reverseDepartureLocation(
+              position.coords.latitude,
+              position.coords.longitude,
+              controller.signal,
+            );
+            if (name && typeof option.value !== "string")
+              option = {
+                ...option,
+                label: name,
+                value: { ...option.value, name },
+              };
+          } catch {
+            // Coordinates remain usable when the settlement name is unavailable.
+          } finally {
+            clearTimeout(timeout);
+          }
+          if (id !== requestId.current) return;
           setState({ loading: false, error: null });
           onSelect(option);
         },
