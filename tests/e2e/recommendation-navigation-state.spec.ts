@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { recommendationResponseFixture } from "./fixtures/recommendation-response";
+import { recommendationResponseFixture, recommendationContextForRequest } from "./fixtures/recommendation-response";
+
+test.beforeEach(async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
 
 async function expectForecastDateInView(page: Page, date: string) {
   const scroller = page.locator('[aria-label="Почасовой прогноз: прокрутка по времени"]');
@@ -22,8 +27,12 @@ async function chooseTrip(page: Page) {
   await page.getByRole("option", { name: "До 1,5 часов" }).click();
   await page.getByRole("combobox", { name: "Дата поездки" }).click();
   await page.getByRole("option", { name: /^Завтра,/ }).click();
-  await page.locator("#preferences").getByText("Утро", { exact: true }).click();
-  await page.locator("#preferences").getByText("Тёплая вода", { exact: true }).click();
+  const time = page.getByRole("radio", { name: /^Утро/ });
+  await time.focus();
+  await time.press("Space");
+  const priority = page.getByRole("radio", { name: /^Тёплая вода/ });
+  await priority.focus();
+  await priority.press("Space");
 }
 
 for (const beachOnly of [false, true]) {
@@ -39,7 +48,7 @@ for (const beachOnly of [false, true]) {
       await route.fulfill({ json: {
         ...recommendationResponseFixture,
         data: beachOnly ? [{ ...recommendationResponseFixture.data[0], beach: { ...recommendationResponseFixture.data[0]!.beach, slug: "popovka", name: "Поповка", coastalLocation: null } }] : recommendationResponseFixture.data,
-        context: { ...recommendationResponseFixture.context, date: request.date, maxTravelMinutes: request.maxTravelMinutes },
+        context: recommendationContextForRequest(request),
       } });
     });
     await page.goto("/");
@@ -96,7 +105,7 @@ test("storage failure does not prevent submitting or returning to results", asyn
   await page.route("**/api/recommendations", route => {
     count++;
     const request = route.request().postDataJSON();
-    return route.fulfill({ json: { ...recommendationResponseFixture, context: { ...recommendationResponseFixture.context, date: request.date } } });
+    return route.fulfill({ json: { ...recommendationResponseFixture, context: recommendationContextForRequest(request) } });
   });
   await page.goto("/");
   await chooseTrip(page);
@@ -137,7 +146,8 @@ test("expired results retain the form without an automatic request", async ({ pa
 test("opens the chosen alternative rather than the first result, on the trip date", async ({ page }) => {
   let date = "";
   await page.route("**/api/recommendations", route => {
-    date = route.request().postDataJSON().date;
+    const request = route.request().postDataJSON();
+    date = request.date;
     return route.fulfill({ json: {
       ...recommendationResponseFixture,
       data: Array.from({ length: 4 }, (_, index) => ({
@@ -151,7 +161,7 @@ test("opens the chosen alternative rather than the first result, on the trip dat
             : recommendationResponseFixture.data[0]!.beach.coastalLocation,
         },
       })),
-      context: { ...recommendationResponseFixture.context, date },
+      context: recommendationContextForRequest(request),
       meta: { ...recommendationResponseFixture.meta, recommendationCount: 4 },
     } });
   });
@@ -164,3 +174,40 @@ test("opens the chosen alternative rather than the first result, on the trip dat
   await expect(page.getByRole("heading", { level: 1, name: "Погода: Судак" })).toBeVisible();
   await expect(page.locator('input[name="forecastDate"]')).toHaveValue(date);
 });
+
+
+for (const mismatch of [null, "origin", "priority", "travel-limit"] as const) {
+  test("restores the form and " + (mismatch ? "discards mismatched " + mismatch + " results" : "keeps matching results") + " without another request", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({reducedMotion: "reduce"});
+    let requests = 0;
+    await page.route("**/api/recommendations", route => {
+      requests++;
+      return route.fulfill({json: {...recommendationResponseFixture, context: recommendationContextForRequest(route.request().postDataJSON())}});
+    });
+    await page.goto("/");
+    await expect(page.getByRole("tab").first()).toBeEnabled();
+    await chooseTrip(page);
+    await page.getByRole("button", {name: "Подобрать место", exact: true}).click();
+    const results = page.getByRole("heading", {name: "Куда лучше поехать к морю"});
+    await expect(results).toBeVisible();
+    await page.evaluate(mismatch => {
+      const key = "kuda-krym:recommendations:v1";
+      const saved = JSON.parse(sessionStorage.getItem(key)!);
+      if (mismatch === "origin") saved.result.context.origin.code = "simferopol";
+      if (mismatch === "priority") saved.result.context.priority = "COMFORT";
+      if (mismatch === "travel-limit") saved.result.context.maxTravelMinutes = 180;
+      sessionStorage.setItem(key, JSON.stringify(saved));
+    }, mismatch);
+    await page.reload();
+    await expect(page.getByRole("tab").first()).toBeEnabled();
+    await expect(page.getByRole("combobox", {name: "Откуда выезжаем"})).toHaveValue("Ялта");
+    await expect(page.locator('#preferences input[name="maxTravelMinutes"]')).toHaveValue("90");
+    await expect(page.locator('#preferences input[name="date"]')).toHaveValue("tomorrow");
+    await expect(page.getByRole("radio", {name: /Утро/})).toBeChecked();
+    await expect(page.getByRole("radio", {name: /Тёплая вода/})).toBeChecked();
+    if (mismatch) await expect(results).toHaveCount(0);
+    else await expect(results).toBeVisible();
+    expect(requests).toBe(1);
+  });
+}

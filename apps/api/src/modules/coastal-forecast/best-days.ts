@@ -6,7 +6,7 @@ import type {
   CoastalForecast,
   ForecastHour,
 } from "@kuda-krym/contracts";
-import { visitWindows } from "../recommendations/context/visit-window.config.js";
+import { recommendationVisitWindows as visitWindows } from "@kuda-krym/contracts";
 import { createCandidateWindowSummary } from "../recommendations/summaries/candidate-window-summarizer.js";
 import { scoreRecommendationCandidate } from "../recommendations/ranking/score-recommendation-candidate.js";
 
