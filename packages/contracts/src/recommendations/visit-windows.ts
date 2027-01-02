@@ -1,8 +1,8 @@
-import type { RecommendationRequest } from "@kuda-krym/contracts";
+import type { RecommendationRequest } from "./recommendation-request.contract.js";
 
 type TimeCode = RecommendationRequest["time"];
 
-export const visitWindows: Record<
+export const recommendationVisitWindows: Record<
   TimeCode,
   Readonly<{ startsAt: string; endsAt: string }>
 > = {

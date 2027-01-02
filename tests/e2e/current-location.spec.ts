@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { recommendationResponseFixture } from "./fixtures/recommendation-response";
+import { recommendationResponseFixture, recommendationContextForRequest } from "./fixtures/recommendation-response";
 
 async function chooseCurrentLocation(page: Page) {
   await page.getByRole("combobox", { name: "Откуда выезжаем" }).click();
@@ -59,8 +59,7 @@ for (const width of [320, 428, 1280]) {
           json: {
             ...recommendationResponseFixture,
             context: {
-              ...recommendationResponseFixture.context,
-              date: body!.date,
+              ...recommendationContextForRequest(route.request().postDataJSON()),
               origin: {
                 code: origin.id,
                 name: origin.name,

@@ -1,4 +1,12 @@
-import type { RecommendationResponse } from "@kuda-krym/contracts";
+import type {
+  RecommendationRequest,
+  RecommendationResponse,
+} from "@kuda-krym/contracts";
+import {
+  hasSeaConditions,
+  pickSeaConditions,
+} from "../../../packages/contracts/src/recommendations/sea-conditions.contract";
+import { recommendationVisitWindows } from "../../../packages/contracts/src/recommendations/visit-windows";
 
 export const recommendationResponseFixture = {
   data: [
@@ -64,3 +72,44 @@ export const recommendationResponseFixture = {
     unavailableCount: 0,
   },
 } satisfies RecommendationResponse;
+
+export function recommendationContextForRequest(
+  request: RecommendationRequest,
+): RecommendationResponse["context"] {
+  const window = recommendationVisitWindows[request.time];
+  const origin = request.origin;
+  return {
+    ...recommendationResponseFixture.context,
+    origin:
+      typeof origin === "string"
+        ? { ...recommendationResponseFixture.context.origin, code: origin }
+        : {
+            code: origin.id,
+            name: origin.name,
+            coordinates: {
+              latitude: origin.latitude,
+              longitude: origin.longitude,
+            },
+          },
+    date: request.date,
+    visitWindow: {
+      startsAt: new Date(
+        request.date + "T" + window.startsAt + ":00+03:00",
+      ).toISOString(),
+      endsAt: new Date(
+        request.date + "T" + window.endsAt + ":00+03:00",
+      ).toISOString(),
+    },
+    priority: hasSeaConditions(request)
+      ? "CUSTOM"
+      : {
+          calm_sea: "CALM_SEA" as const,
+          warm_water: "WARM_WATER" as const,
+          comfort: "COMFORT" as const,
+        }[request.priority],
+    maxTravelMinutes: request.maxTravelMinutes,
+    ...(hasSeaConditions(request)
+      ? { conditions: pickSeaConditions(request) }
+      : {}),
+  };
+}

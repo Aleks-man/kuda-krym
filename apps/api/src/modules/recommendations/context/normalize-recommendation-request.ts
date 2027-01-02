@@ -6,7 +6,7 @@ import { forecastDaysSchema, providerForecastDaysSchema } from "../../../shared/
 import type { RecommendationContext } from "./recommendation-context.js";
 import { UnsupportedRecommendationDateError } from "./recommendation-context.error.js";
 import { normalizeRecommendationOrigin } from "./normalize-recommendation-origin.js";
-import { visitWindows } from "./visit-window.config.js";
+import { recommendationVisitWindows as visitWindows } from "@kuda-krym/contracts";
 
 const crimeaOffsetMilliseconds = 3 * 60 * 60 * 1_000;
 const dayMilliseconds = 24 * 60 * 60 * 1_000;

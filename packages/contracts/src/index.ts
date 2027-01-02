@@ -134,3 +134,5 @@ export { bestDaysQueryParamsSchema } from "./recommendations/best-days.contract.
 export { crimeaSearchBoundingBox, isInsideCrimeaSearchArea } from "./recommendations/crimea-search-area.js";
 
 export { departureLocationReverseQuerySchema, departureLocationReverseResponseSchema } from "./recommendations/departure-location-reverse.contract.js";
+
+export { recommendationVisitWindows } from "./recommendations/visit-windows.js";
