@@ -8,6 +8,11 @@ async function chooseCurrentLocation(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/departure-locations/reverse?**", (route) =>
+    route.fulfill({ json: { data: { name: null } } }),
+  );
   await page.route("**/api/departure-locations?**", (route) =>
     route.fulfill({ json: { data: [] } }),
   );
@@ -296,3 +301,114 @@ for (const mode of ["unsupported", "insecure"] as const) {
     ).toHaveValue("");
   });
 }
+
+for (const name of ["Севастополь", "Лавровое"] as const) {
+  test(
+    "displays resolved settlement " + name + " and preserves exact coordinates",
+    async ({ page, context }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await context.grantPermissions(["geolocation"]);
+      await context.setGeolocation({
+        latitude: 44.612345,
+        longitude: 33.531234,
+        accuracy: 35,
+      });
+      let calls = 0;
+      await page.route("**/api/departure-locations/reverse?**", (route) => {
+        calls++;
+        const url = new URL(route.request().url());
+        expect(url.searchParams.get("latitude")).toBe("44.612345");
+        expect(url.searchParams.get("longitude")).toBe("33.531234");
+        return route.fulfill({ json: { data: { name } } });
+      });
+      await page.goto("/");
+      await expect(page.getByRole("tab").first()).toBeEnabled();
+      expect(calls).toBe(0);
+      await chooseCurrentLocation(page);
+      const field = page.getByRole("combobox", { name: "Откуда выезжаем" });
+      await expect(field).toHaveValue(name);
+      await expect(page.getByRole("status")).toContainText("35 м");
+      expect(
+        JSON.parse(
+          await page.locator('#preferences input[name="origin"]').inputValue(),
+        ),
+      ).toMatchObject({
+        id: "geolocation:current",
+        name,
+        latitude: 44.612345,
+        longitude: 33.531234,
+      });
+      await page.reload();
+      await expect(page.getByRole("tab").first()).toBeEnabled();
+      await expect(field).toHaveValue(name);
+      expect(calls).toBe(1);
+      await field.fill("Ялта");
+      await page.getByRole("option", { name: /^Ялта/ }).first().click();
+      await expect(
+        page.locator('#preferences input[name="origin"]'),
+      ).toHaveValue("yalta");
+    },
+  );
+}
+
+test("keeps coordinates when reverse geocoding fails", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({
+    latitude: 44.61,
+    longitude: 33.53,
+    accuracy: 30,
+  });
+  await page.route("**/api/departure-locations/reverse?**", (route) =>
+    route.fulfill({ status: 503, json: { error: { message: "offline" } } }),
+  );
+  await page.goto("/");
+  await expect(page.getByRole("tab").first()).toBeEnabled();
+  await chooseCurrentLocation(page);
+  await expect(
+    page.getByRole("combobox", { name: "Откуда выезжаем" }),
+  ).toHaveValue("Моё местоположение");
+  await expect(
+    page.getByRole("button", { name: "Подобрать место", exact: true }),
+  ).toBeEnabled();
+});
+
+test("ignores a late settlement name after manual selection", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({
+    latitude: 44.61,
+    longitude: 33.53,
+    accuracy: 30,
+  });
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let started = false;
+  await page.route("**/api/departure-locations/reverse?**", async (route) => {
+    started = true;
+    await pending;
+    await route
+      .fulfill({ json: { data: { name: "Севастополь" } } })
+      .catch(() => {});
+  });
+  await page.goto("/");
+  await expect(page.getByRole("tab").first()).toBeEnabled();
+  await chooseCurrentLocation(page);
+  await expect.poll(() => started).toBe(true);
+  const field = page.getByRole("combobox", { name: "Откуда выезжаем" });
+  await field.fill("Ялта");
+  await page.getByRole("option", { name: /^Ялта/ }).first().click();
+  release();
+  await expect(field).toHaveValue("Ялта");
+  await expect(page.locator('#preferences input[name="origin"]')).toHaveValue(
+    "yalta",
+  );
+});

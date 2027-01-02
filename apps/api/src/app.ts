@@ -50,7 +50,7 @@ export type AppDependencies = Readonly<{
   >;
   coastalForecastService: Pick<CoastalForecastService, "getForecast">;
   cityForecastService: Pick<CityForecastService, "getForecast">;
-  departureLocationProvider: Pick<DepartureLocationProvider, "search">;
+  departureLocationProvider: DepartureLocationProvider;
   beachForecastService: BeachForecastService;
   recommendationService: Pick<RecommendationService, "calculate">;
   routingService: Pick<RoutingService, "calculateDrivingRoute">;

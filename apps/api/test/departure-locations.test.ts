@@ -33,9 +33,7 @@ describe("departure locations API", () => {
     );
 
     expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe(
-      "INVALID_DEPARTURE_LOCATION_QUERY",
-    );
+    expect(response.body.error.code).toBe("INVALID_DEPARTURE_LOCATION_QUERY");
   });
 
   it("reports an unavailable location provider", async () => {
@@ -47,5 +45,39 @@ describe("departure locations API", () => {
 
     expect(response.status).toBe(502);
     expect(response.body.error.code).toBe("LOCATION_PROVIDER_UNAVAILABLE");
+  });
+});
+
+describe("reverse departure location API", () => {
+  it("returns the settlement name without caching the coordinates", async () => {
+    const response = await request(
+      createTestApp({ departureLocationName: "Николаевка" }),
+    ).get("/api/departure-locations/reverse?latitude=44.966&longitude=33.614");
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: { name: "Николаевка" } });
+    expect(response.headers["cache-control"]).toBe("no-store");
+  });
+  it.each([
+    "",
+    "?latitude=hello&longitude=33.6",
+    "?latitude=55&longitude=37",
+    "?latitude=44.9",
+  ])("rejects invalid coordinates %s", async (query) => {
+    const response = await request(createTestApp()).get(
+      "/api/departure-locations/reverse" + query,
+    );
+    expect(response.status).toBe(400);
+  });
+  it("allows an unknown settlement", async () => {
+    const response = await request(createTestApp()).get(
+      "/api/departure-locations/reverse?latitude=44.966&longitude=33.614",
+    );
+    expect(response.body).toEqual({ data: { name: null } });
+  });
+  it("handles a failed reverse lookup", async () => {
+    const response = await request(
+      createTestApp({ departureLocationError: new Error("offline") }),
+    ).get("/api/departure-locations/reverse?latitude=44.966&longitude=33.614");
+    expect(response.status).toBe(502);
   });
 });

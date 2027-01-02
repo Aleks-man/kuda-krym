@@ -34,6 +34,7 @@ type TestAppData = Readonly<{
   coastalLocations?: CoastalLocation[];
   coastalLocationBeaches?: Readonly<Record<string, readonly string[]>>;
   departureLocations?: DepartureLocation[];
+  departureLocationName?: string | null;
   departureLocationError?: Error | null;
   forecastBeach?: ForecastBeach | null;
   weatherForecast?: WeatherForecast;
@@ -98,6 +99,7 @@ export function createTestApp({
   coastalLocations = [],
   coastalLocationBeaches = {},
   departureLocations = [],
+  departureLocationName = null,
   departureLocationError = null,
   forecastBeach = null,
   weatherForecast = emptyWeatherForecast,
@@ -187,6 +189,10 @@ export function createTestApp({
       coastalForecastService,
       cityForecastService,
       departureLocationProvider: {
+        reverse: async () => {
+          if (departureLocationError) throw departureLocationError;
+          return departureLocationName;
+        },
         search: async () => {
           if (departureLocationError) throw departureLocationError;
           return departureLocations;
